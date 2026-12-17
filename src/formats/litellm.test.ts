@@ -149,3 +149,39 @@ format = "litellm"
 class = "ghost"
 `), /unknown class/);
 });
+
+test("litellm: the periodic model info refresh is off by default", () => {
+  // LiteLLM polls GET <api_base>/v1/models on every OpenAI-compatible deployment at
+  // startup and every 300 s; that wakes on-demand servers (socket-activated, scale-to-zero).
+  const yaml = render(FIXTURE, `
+[[target]]
+path = "out/litellm.yaml"
+format = "litellm"
+class = "internal"
+`);
+  assert.match(yaml, /\ngeneral_settings:\n(?: {2}.*\n)* {2}disable_model_info_refresh: true\n/);
+});
+
+test("litellm: model_info_refresh = true keeps the LiteLLM default", () => {
+  const yaml = render(FIXTURE, `
+[[target]]
+path = "out/litellm.yaml"
+format = "litellm"
+class = "internal"
+model_info_refresh = true
+`);
+  assert.ok(!yaml.includes("disable_model_info_refresh"), "the option restores the upstream behaviour");
+});
+
+test("litellm: model_info_refresh must be a boolean", () => {
+  assert.throws(
+    () => render(FIXTURE, `
+[[target]]
+path = "out/litellm.yaml"
+format = "litellm"
+class = "internal"
+model_info_refresh = "yes"
+`),
+    /model_info_refresh: boolean expected/,
+  );
+});

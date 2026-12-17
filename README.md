@@ -132,6 +132,8 @@ Each target names a format; adding one later does not touch the core.
 | `vibe` | `[[providers]]`/`[[models]]` block for Mistral Vibe's config | Mistral Vibe |
 | `pi` | `models.json` for the pi agent harness | pi |
 
+**LiteLLM model info refresh is off by default.** Out of the box, the LiteLLM proxy calls `GET <api_base>/v1/models` on every OpenAI-compatible deployment at startup and then every 300 seconds, only to learn token limits. That wakes servers that start on demand (socket activation, scale-to-zero, serverless GPUs) and sends regular authenticated calls to cloud APIs. Generated configs set `general_settings.disable_model_info_refresh: true`. The cost: LiteLLM no longer discovers context limits for models it does not already know, so `enable_pre_call_checks` and `context_window_fallbacks` cannot use them. Set `model_info_refresh = true` on the target to keep the LiteLLM default.
+
 Notes and limits:
 
 - The Bifrost and LiteLLM outputs follow their documented config schemas;
