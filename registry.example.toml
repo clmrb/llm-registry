@@ -1,0 +1,158 @@
+# Example registry for llm-registry.
+#
+# One file declaring data classes, providers, models, roles and the generated
+# targets. Providers name the environment variable that holds their key — the
+# value never lives here. Edit this file, then run: llm-registry regen
+
+# Ordered data classes, from least to most sensitive. A gateway of class N
+# only serves models whose provider admits N.
+data_classes = ["public", "internal", "private"]
+
+# Providers. kind = "openai": an OpenAI-compatible endpoint a gateway can
+# serve. kind = "cli": a subscription harness runs it directly; no gateway
+# ever serves it, so it only appears in resolve output.
+[providers.self-hosted]
+kind = "openai"
+base_url = "http://llm.internal.example/v1" # self-hosted server on the LAN
+# gateway_base_url = "http://10.0.2.2:9000/v1" # URL a gateway uses instead, when it differs (tunnels, container views)
+api_key_env = "SELF_HOSTED_API_KEY" # absent means no authentication
+litellm_prefix = "openai"           # LiteLLM routes "prefix/model_id"; default "openai"
+data_classes = ["public", "internal", "private"]
+timeout = 1200                      # seconds; slow self-hosted models on long prompts
+
+[providers.cloud]
+kind = "openai"
+base_url = "https://api.cloud.example/v1"
+api_key_env = "CLOUD_API_KEY"
+data_classes = ["public", "internal"] # never "private": this provider stores requests
+
+[providers.subscription]
+kind = "cli"                          # reached through the harness subscription, never a gateway
+data_classes = ["public", "internal"]  # the subscription covers these classes for direct runs
+
+# Models: provider, provider-side id, capabilities, family.
+[models.small]
+provider = "self-hosted"
+id = "small-model"
+capabilities = ["quick"]
+family = "example"
+reasoning = false
+
+[models.big]
+provider = "self-hosted"
+id = "big-model"
+capabilities = ["code-agent", "reasoning"]
+family = "other"
+reasoning = true
+
+[models.cloud-coder]
+provider = "cloud"
+id = "coder-latest"
+capabilities = ["code-agent"]
+family = "cloud"
+reasoning = true
+
+[models.sub-coder]
+provider = "subscription"
+id = "sub-coder-1"
+capabilities = ["code-agent"]
+family = "sub"
+
+# Roles: ordered fallback chains, default first. differ_from forbids sharing
+# the head model's family: the reviewer must be an independent second opinion.
+[roles.executor]
+chain = ["small", "cloud-coder"]
+
+[roles.reviewer]
+chain = ["big"]
+differ_from = "executor"
+
+[roles.quick]
+chain = ["small", "sub-coder"]
+
+# Generated targets: path (relative to this file), format, data class, then
+# format-specific options. Never edit a target: change this file and regen.
+
+# Gateway of the "internal" class, self-hosted models only, fallbacks on.
+[[target]]
+path = "generated/litellm-internal.yaml"
+format = "litellm"
+class = "internal"
+fallbacks = true
+router = ["num_retries: 1"]
+exclude_providers = ["cloud"]
+header = ["Internal gateway: self-hosted models only, keys come from the environment."]
+
+# The same class behind a lighter gateway.
+[[target]]
+path = "generated/bifrost-internal.json"
+format = "bifrost"
+class = "internal"
+exclude_providers = ["cloud"]
+
+# The public gateway serves every provider admitting "public".
+[[target]]
+path = "generated/litellm-public.yaml"
+format = "litellm"
+class = "public"
+fallbacks = true
+router = ["num_retries: 1", "timeout: 300"]
+
+# Agent harnesses pointing at the internal gateway.
+[[target]]
+path = "generated/opencode.json"
+format = "opencode"
+class = "internal"
+provider = "internal-gateway"
+base_url = "http://127.0.0.1:4000/v1"
+api_key_env = "GATEWAY_KEY"
+model = "executor"
+
+[[target]]
+path = "generated/codex-config.toml"
+format = "codex"
+class = "internal"
+provider = "internal-gateway"
+base_url = "http://127.0.0.1:4000/v1"
+api_key_env = "GATEWAY_KEY"
+model = "executor"
+
+# One neutral .env and JSON per role: base URL, model, key variable NAME.
+[[target]]
+path = "generated/executor.env"
+format = "env"
+class = "internal"
+role = "executor"
+
+[[target]]
+path = "generated/executor.json"
+format = "json"
+class = "internal"
+role = "executor"
+
+# Aider runs the head link of one role directly.
+[[target]]
+path = "generated/aider-executor.yml"
+format = "aider"
+class = "internal"
+role = "executor"
+
+# pi harness models.json and the Mistral Vibe config block (block = true:
+# llm-registry rewrites only the marker-delimited part of a manual file).
+[[target]]
+path = "generated/pi-models.json"
+format = "pi"
+class = "internal"
+provider = "internal-gateway"
+base_url = "http://127.0.0.1:4000/v1"
+api_key_env = "GATEWAY_KEY"
+
+[[target]]
+path = "generated/vibe-config.toml"
+format = "vibe"
+class = "internal"
+provider = "internal-gateway"
+base_url = "http://127.0.0.1:4000/v1"
+api_key_env = "GATEWAY_KEY"
+active_model = "executor"
+block = true

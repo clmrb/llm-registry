@@ -1,0 +1,4 @@
+node_modules/
+# Local self-check with the example registry (see README):
+registry.toml
+generated/
