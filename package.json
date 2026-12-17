@@ -1,0 +1,22 @@
+{
+  "name": "@clmrb/llm-registry",
+  "version": "0.1.0",
+  "description": "Single registry of LLM providers, models and roles that generates and verifies gateway and agent-harness configs",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "llm-registry": "src/llm-registry.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@12.9.0",
+  "scripts": {
+    "test": "node --test src/*.test.ts src/formats/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  }
+}
