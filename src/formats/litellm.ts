@@ -8,6 +8,9 @@
  *   exclude_providers  optional: providers this gateway never serves
  *   router             optional: raw router_settings lines
  *   master_key_env     optional, default LITELLM_MASTER_KEY: env var holding the master key
+ *   model_info_refresh optional, default false: keep LiteLLM's periodic GET <api_base>/v1/models
+ *                      on every OpenAI-compatible deployment (startup, then every 300 s), which
+ *                      learns token limits but wakes on-demand servers
  *   header             optional: extra comment lines under the generated line
  *
  * Keys never appear: providers name their env var, LiteLLM reads os.environ/<VAR>.
@@ -21,6 +24,7 @@ interface LitellmOptions {
   router: string[];
   masterKeyEnv: string;
   header: string[];
+  modelInfoRefresh: boolean;
 }
 
 function options(spec: TargetSpec): LitellmOptions {
@@ -29,7 +33,7 @@ function options(spec: TargetSpec): LitellmOptions {
   const router = Array.isArray(o.router) ? (o.router as unknown[]).filter((x): x is string => typeof x === "string") : [];
   const header = Array.isArray(o.header) ? (o.header as unknown[]).filter((x): x is string => typeof x === "string") : [];
   const masterKeyEnv = typeof o.master_key_env === "string" && o.master_key_env !== "" ? o.master_key_env : "LITELLM_MASTER_KEY";
-  return { fallbacks: o.fallbacks === true, excludeProviders: exclude, router, masterKeyEnv, header };
+  return { fallbacks: o.fallbacks === true, excludeProviders: exclude, router, masterKeyEnv, header, modelInfoRefresh: o.model_info_refresh === true };
 }
 
 export function validate(reg: Registry, spec: TargetSpec, errors: string[]): void {
@@ -45,6 +49,9 @@ export function validate(reg: Registry, spec: TargetSpec, errors: string[]): voi
   }
   if (typeof o.master_key_env !== "undefined" && typeof o.master_key_env !== "string") {
     errors.push(`${spec.path}: master_key_env: string expected`);
+  }
+  if (o.model_info_refresh !== undefined && typeof o.model_info_refresh !== "boolean") {
+    errors.push(`${spec.path}: model_info_refresh: boolean expected`);
   }
   for (const name of options(spec).excludeProviders) {
     if (!(name in reg.providers)) errors.push(`${spec.path}: exclude_providers: unknown provider "${name}"`);
@@ -95,5 +102,6 @@ export function render(reg: Registry, spec: TargetSpec): string {
   for (const l of o.router) lines.push(`  ${l}`);
   lines.push("", "litellm_settings:", "  drop_params: true", "  telemetry: false");
   lines.push("", "general_settings:", `  master_key: os.environ/${o.masterKeyEnv}`);
+  if (!o.modelInfoRefresh) lines.push("  disable_model_info_refresh: true");
   return lines.join("\n") + "\n";
 }
