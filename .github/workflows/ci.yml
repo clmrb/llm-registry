@@ -33,3 +33,33 @@ jobs:
           cp registry.example.toml registry.toml
           node src/llm-registry.ts regen
           node src/llm-registry.ts check
+      - name: Build and smoke-test the packed package (runs from node_modules)
+        run: |
+          pnpm run build
+          mkdir -p "$RUNNER_TEMP/pack/consumer"
+          pnpm pack --pack-destination "$RUNNER_TEMP/pack"
+          cd "$RUNNER_TEMP/pack/consumer"
+          echo '{"private":true}' > package.json
+          npm install --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP"/pack/*.tgz
+          cp node_modules/@clmrb/llm-registry/registry.example.toml registry.toml
+          ./node_modules/.bin/llm-registry regen
+          ./node_modules/.bin/llm-registry check
+
+  jsr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.8
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install dev dependencies (Deno type-checks against @types/node)
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: JSR dry run (slow types, published file list)
+        run: deno publish --dry-run

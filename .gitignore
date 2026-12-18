@@ -1,4 +1,5 @@
 node_modules/
+dist/
 # Local self-check with the example registry (see README):
 registry.toml
 generated/

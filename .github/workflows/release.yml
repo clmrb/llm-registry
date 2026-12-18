@@ -1,0 +1,138 @@
+name: Release
+
+# Publishes to npm and to JSR when a v* tag is pushed. Both registries trust
+# this workflow through GitHub's short-lived OIDC token: no registry token is
+# stored anywhere, and each attaches a provenance attestation linking the
+# package to this workflow run.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Optional protection (required reviewers) is configured on this environment
+    # in the repository settings; it must match the trusted publisher on npm.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Actions pinned by full commit SHA; the tag is in the trailing comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Tag matches package.json and jsr.json versions
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          jsr_version="$(node -p 'require("./jsr.json").version')"
+          if [ "v$version" != "$GITHUB_REF_NAME" ] || [ "$jsr_version" != "$version" ]; then
+            echo "tag $GITHUB_REF_NAME, package.json $version and jsr.json $jsr_version must match" >&2
+            exit 1
+          fi
+      - name: npm supports trusted publishing (11.5.1 or later)
+        run: |
+          npm --version
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)"
+      - name: Install, test, typecheck, build
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm run typecheck
+          pnpm run build
+      # Skipped when the version is already on npm (first version bootstrapped by
+      # hand, or a re-run after the JSR job failed), so the tag still reaches JSR.
+      # Retried up to 3 times on the Sigstore transparency log's intermittent 500
+      # (TLOG_CREATE_ENTRY_ERROR): it happens before the upload, nothing is published.
+      - name: Publish (OIDC trusted publishing, with provenance)
+        run: |
+          set -o pipefail
+          name="$(node -p 'require("./package.json").name')"
+          version="$(node -p 'require("./package.json").version')"
+          for attempt in 1 2 3; do
+            if npm view "$name@$version" version > /dev/null 2>&1; then
+              echo "$name@$version is already on npm, skipping"
+              exit 0
+            fi
+            if npm publish --access public --provenance 2>&1 | tee "$RUNNER_TEMP/publish.log"; then
+              exit 0
+            fi
+            if ! grep -q TLOG_CREATE_ENTRY_ERROR "$RUNNER_TEMP/publish.log"; then
+              exit 1
+            fi
+            echo "::warning::Sigstore transparency log error (attempt $attempt of 3), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
+
+  publish-jsr:
+    runs-on: ubuntu-latest
+    needs: publish
+    environment: jsr
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.8
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install dev dependencies (Deno type-checks against @types/node)
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      # JSR publishes the TypeScript sources (jsr.json) and transpiles them for
+      # its npm compatibility layer; provenance is generated from the OIDC token.
+      # deno publish uploads the version first, then records its provenance in the
+      # Sigstore transparency log, which intermittently answers 500. A JSR version is
+      # immutable, so the state of the version decides what to do:
+      #   - already published with provenance (re-run): skip;
+      #   - published without provenance: fail, yank it on jsr.io and release a new one;
+      #   - not published and the log failed before the upload: retry, up to 3 times.
+      - name: Publish to JSR (OIDC, with provenance)
+        run: |
+          set -o pipefail
+          name="$(node -p 'require("./jsr.json").name')"
+          version="$(node -p 'require("./jsr.json").version')"
+          api="https://jsr.io/api/scopes/$(dirname "${name#@}")/packages/$(basename "$name")/versions/$version"
+          # Prints "absent", "provenance" or "no-provenance".
+          state() {
+            curl -fsS "$api" 2> /dev/null \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).rekorLogId?"provenance":"no-provenance"))' \
+              || echo absent
+          }
+          no_provenance() {
+            echo "::error::$name@$version is on JSR without provenance (transparency log error after the upload). Yank it on jsr.io and release a new version."
+            exit 1
+          }
+          for attempt in 1 2 3; do
+            case "$(state)" in
+              provenance) echo "$name@$version is already on JSR with provenance, skipping"; exit 0 ;;
+              no-provenance) no_provenance ;;
+            esac
+            if deno publish 2>&1 | tee "$RUNNER_TEMP/jsr.log"; then
+              exit 0
+            fi
+            sleep 5
+            [ "$(state)" = absent ] || no_provenance
+            if ! grep -q -E "LogEntry|transparency log|rekor" "$RUNNER_TEMP/jsr.log"; then
+              exit 1
+            fi
+            echo "::warning::Sigstore transparency log error before the upload (attempt $attempt of 3), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
