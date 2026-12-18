@@ -1,0 +1,44 @@
+# Dependabot version updates. Security updates are enabled in the repository
+# settings and are not delayed by the cooldown below.
+version: 2
+
+updates:
+  # Actions are pinned by commit SHA with the tag in a trailing comment:
+  # Dependabot bumps both, and the PR shows the release notes to review.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Supply-chain guard: let a new release age before proposing it, so a
+    # compromised version has time to be caught and pulled.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  # Dev dependencies only (typescript, @types/node): the package itself has
+  # no runtime dependency. pnpm-lock.yaml is updated with package.json.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    versioning-strategy: increase
+    # @types/node follows the Node major the project targets (engines, CI),
+    # not the latest one: bump its major by hand with them.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "deps"
