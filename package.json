@@ -1,19 +1,48 @@
 {
   "name": "@clmrb/llm-registry",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Single registry of LLM providers, models and roles that generates and verifies gateway and agent-harness configs",
   "license": "MIT",
   "type": "module",
-  "bin": {
-    "llm-registry": "src/llm-registry.ts"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clmrb/llm-registry.git"
   },
+  "homepage": "https://github.com/clmrb/llm-registry#readme",
+  "bugs": {
+    "url": "https://github.com/clmrb/llm-registry/issues"
+  },
+  "keywords": [
+    "llm",
+    "litellm",
+    "ai-agents",
+    "config-generator",
+    "fallback"
+  ],
+  "bin": {
+    "llm-registry": "dist/llm-registry.js"
+  },
+  "exports": {
+    ".": "./dist/llm-registry.js"
+  },
+  "files": [
+    "dist/",
+    "registry.example.toml",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=22"
   },
   "packageManager": "pnpm@12.9.0",
   "scripts": {
     "test": "node --test src/*.test.ts src/formats/*.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "devDependencies": {
     "@types/node": "24.19.4",

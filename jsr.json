@@ -1,0 +1,13 @@
+{
+  "$schema": "https://jsr.io/schema/config-file.v1.json",
+  "name": "@clmrb/llm-registry",
+  "version": "0.1.1",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/llm-registry.ts"
+  },
+  "publish": {
+    "include": ["src/**/*.ts", "registry.example.toml", "README.md", "LICENSE"],
+    "exclude": ["src/**/*.test.ts"]
+  }
+}
