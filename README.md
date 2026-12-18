@@ -1,167 +1,77 @@
 # llm-registry
 
-One registry of LLM providers, models and roles that **generates and verifies**
-the configs of your AI gateways and agent harnesses.
+**Declare your LLM models once. Generate the config of every gateway and agent tool from it.**
 
 [![CI](https://github.com/clmrb/llm-registry/actions/workflows/ci.yml/badge.svg)](https://github.com/clmrb/llm-registry/actions/workflows/ci.yml)
 
-## The problem
+LiteLLM, opencode, Codex, Aider, Mistral Vibe... each wants its own list of models,
+URLs and keys. The copies drift apart. With llm-registry you edit one TOML file;
+it writes the others and fails in CI when one is stale.
 
-Every agent harness and every LLM gateway wants its own config: which models
-exist, where they live, which key unlocks them. With more than one tool, the
-same list gets copied into LiteLLM's YAML, opencode's JSON, Codex's TOML, your
-.env files — and the copies drift apart. "Which model is the cheap one?" has
-different answers depending on which file you read; a retired key still hangs
-around in three of them.
+## What it gives you
 
-Worse: the policy behind those lists lives nowhere. Which model may touch
-private data? Which model reviews another one's work? Which fallback chain does
-a role run when its head model is down? Those rules deserve one source of truth.
+- **Roles** (`executor`, `reviewer`...): a fallback chain of models. Clients ask for
+  the role, never for the model behind it.
+- **Data classes** (e.g. `public` < `internal` < `private`): a gateway only serves
+  models whose provider is allowed to see its class.
+- **No secrets**: only the *name* of the key variable is written (`api_key_env`).
 
-## The principle
+## Use it
 
-- **One registry file** declares data classes, providers, models, roles and
-  the generated targets. Everything else is output.
-- **Roles are fallback chains** of models, from the default to the last
-  resort. A role keeps its name everywhere: clients ask for `executor`, not
-  for whatever model currently backs it.
-- **Data classes are ordered** (e.g. `public` → `internal` → `private`). A
-  gateway of class N only serves models whose provider admits N, so a
-  private-data gateway cannot leak a public-only provider into its config.
-- **Providers of kind `cli`** (subscriptions a harness runs directly) are
-  never served by a gateway — no config format will ever include them.
-- **A reviewer must differ** from the executor: `differ_from` rejects two roles
-  whose head models come from the same family, so the second opinion is not a
-  clone of the first.
-- **No secret ever enters a generated file.** Providers name the environment
-  variable that holds their key (`api_key_env = "MY_KEY"`); each target format
-  translates that name the way its tool expects (`os.environ/MY_KEY`,
-  `env.MY_KEY`, `env_key = "MY_KEY"`...). You keep the values in your secret
-  manager; llm-registry only ever writes the names.
-
-## Install and use
-
-Node.js ≥ 22, no runtime dependency (the CLI runs its TypeScript directly):
+Node.js 22 or later, no dependency:
 
 ```sh
-git clone https://github.com/clmrb/llm-registry
-cd llm-registry
-node src/llm-registry.ts --registry path/to/registry.toml regen
+git clone https://github.com/clmrb/llm-registry && cd llm-registry
+cp registry.example.toml registry.toml
+node src/llm-registry.ts regen     # write every generated file
+node src/llm-registry.ts check     # exit 1 if one is stale: run it in CI
+node src/llm-registry.ts resolve executor --class internal   # which model runs this role
 ```
 
-Three commands:
-
-| Command | What it does |
-| --- | --- |
-| `llm-registry regen` | rewrites every `[[target]]` file |
-| `llm-registry check` | exits 1 when a target is stale or the registry is invalid — run it in CI |
-| `llm-registry resolve <role> [--class <name>]` | prints `role=... head=... model=...` key=value lines: which link of the chain a class runs |
-
-`check` is the point: generated files can be committed and reviewed like any
-code, and the registry is the only thing anyone edits.
-
-## Example
-
-`registry.example.toml` is a runnable example (self-hosted server, one cloud
-provider, one subscription):
+## A registry in 15 lines
 
 ```toml
 data_classes = ["public", "internal", "private"]
 
 [providers.self-hosted]
-kind = "openai"                       # an OpenAI-compatible endpoint
+kind = "openai"                      # any OpenAI-compatible endpoint
 base_url = "http://llm.internal.example/v1"
-api_key_env = "SELF_HOSTED_API_KEY"   # the NAME of the key variable, never the key
+api_key_env = "SELF_HOSTED_API_KEY"  # the NAME of the variable, never the key
 data_classes = ["public", "internal", "private"]
-timeout = 1200
 
 [models.small]
 provider = "self-hosted"
 id = "small-model"
-capabilities = ["quick"]
-family = "example"
 
 [roles.executor]
-chain = ["small", "cloud-coder"]      # default, then fallback
+chain = ["small", "cloud-coder"]     # default, then fallback
 
 [[target]]
 path = "generated/litellm-internal.yaml"
 format = "litellm"
 class = "internal"
-fallbacks = true
 ```
 
-`regen` writes `generated/litellm-internal.yaml`:
-
-```yaml
-# generated by llm-registry — do not edit, regenerate with llm-registry regen.
-model_list:
-  # executor : chain small -> cloud-coder ; admitted internal: small
-  - model_name: executor
-    litellm_params:
-      model: openai/small-model
-      api_base: http://llm.internal.example/v1
-      api_key: os.environ/SELF_HOSTED_API_KEY
-      timeout: 1200
-  ...
-router_settings:
-  fallbacks:
-    - executor: [cloud-coder]
-```
-
-Try it on the example registry:
-
-```sh
-cp registry.example.toml registry.toml
-node src/llm-registry.ts regen    # generates the generated/ directory
-node src/llm-registry.ts check
-```
+`regen` writes a LiteLLM config where `executor` points to `small-model`, with
+the fallbacks. [`registry.example.toml`](registry.example.toml) is the full example.
 
 ## Formats
 
-Each target names a format; adding one later does not touch the core.
+| `format` | Output |
+| --- | --- |
+| `litellm`, `bifrost` | gateway config |
+| `opencode`, `codex`, `aider` | agent harness config |
+| `vibe`, `pi` | harness config, as a marked block in a file you also edit by hand (`block = true`) |
+| `env`, `json` | neutral file: URL, model, key variable name per role |
 
-| Format | Output | Tool version documented at the time of writing |
-| --- | --- | --- |
-| `litellm` | gateway YAML (`model_list`, fallbacks from role chains) | LiteLLM 1.114.0 ([docs](https://docs.litellm.ai/docs/proxy/configs)) |
-| `bifrost` | gateway `config.json` (custom OpenAI-compatible providers, key aliases map role → model) | Bifrost ([docs](https://docs.getbifrost.ai/deployment-guides/config-json), [aliasing](https://docs.getbifrost.ai/providers/aliasing-models)) |
-| `opencode` | `opencode.json` custom provider | opencode ([docs](https://opencode.ai/docs/providers/)) |
-| `codex` | `~/.codex/config.toml` `[model_providers.<id>]` block | Codex CLI ([docs](https://developers.openai.com/codex/config-advanced)) |
-| `aider` | `.aider.conf.yml` fragment (model + `openai-api-base`) | Aider ([docs](https://aider.chat/docs/llms/openai.html)) |
-| `env` / `json` | neutral per-role file: base URL, model, key variable **name** | — |
-| `vibe` | `[[providers]]`/`[[models]]` block for Mistral Vibe's config | Mistral Vibe |
-| `pi` | `models.json` for the pi agent harness | pi |
+Adding a format does not touch the core. Details and limits (e.g. why generated
+LiteLLM configs set `disable_model_info_refresh`): [docs/formats.md](docs/formats.md).
 
-**LiteLLM model info refresh is off by default.** Out of the box, the LiteLLM proxy calls `GET <api_base>/v1/models` on every OpenAI-compatible deployment at startup and then every 300 seconds, only to learn token limits. That wakes servers that start on demand (socket activation, scale-to-zero, serverless GPUs) and sends regular authenticated calls to cloud APIs. Generated configs set `general_settings.disable_model_info_refresh: true`. The cost: LiteLLM no longer discovers context limits for models it does not already know, so `enable_pre_call_checks` and `context_window_fallbacks` cannot use them. Set `model_info_refresh = true` on the target to keep the LiteLLM default.
-
-Notes and limits:
-
-- The Bifrost and LiteLLM outputs follow their documented config schemas;
-  keyless endpoints are emitted with the literal `api_key: "none"` (LiteLLM)
-  and `"value": "none"` (Bifrost). Pointers to the exact doc pages live in the
-  source of each format module.
-- `vibe` targets are usually `block = true`: llm-registry rewrites only the
-  marker-delimited part of an otherwise manual config file.
-- The generated files say nothing about where the environment variables are
-  filled — that belongs to your secret manager, not to git.
-
-## Development
+## Develop
 
 ```sh
-pnpm install
-pnpm test          # node --test, no build step
-pnpm run typecheck
+pnpm install && pnpm test && pnpm run typecheck
 ```
 
-CI runs the same three steps plus a self-check of the example registry
-(actions pinned by full SHA, `persist-credentials: false`, `pnpm install
---frozen-lockfile`).
-
-## See also
-
-- [agent-perms](https://github.com/clmrb/agent-perms) — the same idea one
-  layer down: one canonical permission file, generated harness configs.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+Sibling project: [agent-perms](https://github.com/clmrb/agent-perms), the same idea
+for permissions. MIT license.
