@@ -18,14 +18,14 @@ it writes the others and fails in CI when one is stale.
 
 ## Use it
 
-Node.js 22 or later, no dependency:
+Node.js 22 or later, no dependency. From npm (also on [JSR](https://jsr.io/@clmrb/llm-registry)):
 
 ```sh
-git clone https://github.com/clmrb/llm-registry && cd llm-registry
-cp registry.example.toml registry.toml
-node src/llm-registry.ts regen     # write every generated file
-node src/llm-registry.ts check     # exit 1 if one is stale: run it in CI
-node src/llm-registry.ts resolve executor --class internal   # which model runs this role
+npm i -D @clmrb/llm-registry
+cp node_modules/@clmrb/llm-registry/registry.example.toml registry.toml
+npx llm-registry regen      # write every generated file
+npx llm-registry check      # exit 1 if one is stale: run it in CI
+npx llm-registry resolve executor --class internal   # which model runs this role
 ```
 
 ## A registry in 15 lines
