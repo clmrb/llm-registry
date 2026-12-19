@@ -5,7 +5,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/clmrb/llm-registry/main/install.sh | sh
 #
 # Environment:
-#   LLM_REGISTRY_VERSION      release tag to install (default: the latest release), e.g. v0.1.2
+#   LLM_REGISTRY_VERSION      release tag to install (default: the latest release), e.g. vX.Y.Z
 #   LLM_REGISTRY_INSTALL_DIR  destination directory (default: ~/.local/bin)
 #
 # The file is checked against the release SHA256SUMS before anything is installed.
