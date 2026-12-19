@@ -54,7 +54,8 @@ npx llm-registry context preamble executor --class internal
 ```
 
 Or as a global `llm-registry` command (one checksum-verified file in `~/.local/bin`; set
-`LLM_REGISTRY_VERSION=v0.1.2` to pin, `LLM_REGISTRY_INSTALL_DIR` to move it):
+`LLM_REGISTRY_VERSION=<tag>` from [releases](https://github.com/clmrb/llm-registry/releases)
+to pin, `LLM_REGISTRY_INSTALL_DIR` to move it):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/clmrb/llm-registry/main/install.sh | sh
@@ -98,6 +99,17 @@ the fallbacks. [`registry.example.toml`](registry.example.toml) is the full exam
 
 Adding a format does not touch the core. Details and limits (e.g. why generated
 LiteLLM configs set `disable_model_info_refresh`): [docs/formats.md](docs/formats.md). Releases: [changelog](docs/changelog.md).
+
+## Programmatic API
+
+```ts
+import { LlmRegistry } from "@clmrb/llm-registry";
+
+const reg = LlmRegistry.fromFile("registry.toml", ".");
+const res = reg.resolve("executor", "internal", { mode: "non-interactive" });
+const klass = reg.classification.classifyPaths(["src/app.ts", ".env"]);
+const worktrees = reg.context.resolveWorktreeDir(".");
+```
 
 ## Develop
 

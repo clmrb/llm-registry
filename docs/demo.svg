@@ -9,7 +9,7 @@
   </style>
   <rect width="960" height="608" rx="14" fill="var(--bg)"/>
   <rect x="14.5" y="14.5" width="931" height="579" fill="none" stroke="var(--line)"/><path d="M14 14 h18 M14 14 v18 M946 14 h-18 M946 14 v18 M14 594 h18 M14 594 v-18 M946 594 h-18 M946 594 v-18" stroke="var(--gold)" stroke-width="2" fill="none"/>
-  <text x="48" y="46" style="font-size:12px;letter-spacing:3px" fill="var(--gold)">LLM-REGISTRY  /  V0.2  ·  DEMO</text>
+  <text x="48" y="46" style="font-size:12px;letter-spacing:3px" fill="var(--gold)">LLM-REGISTRY  /  CLI  ·  DEMO</text>
   <g class="a0"><text x="48" y="78" style="font-size:10px;letter-spacing:2px" fill="var(--dim)">01 EDIT</text><text x="150" y="78"><tspan fill="var(--gold)">$ </tspan><tspan fill="var(--text)">git diff registry.toml</tspan></text></g>
   <g class="a1"><text x="150" y="100"><tspan fill="var(--dim)">  [roles.executor]</tspan></text></g>
   <g class="a2"><text x="150" y="122"><tspan fill="var(--red)">- chain = ["small", "cloud-coder"]</tspan></text></g>
