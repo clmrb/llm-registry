@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import { ProjectContext } from "./context.ts";
 
 test("ProjectContext renders placeholders, role overrides, and labels", () => {
@@ -52,4 +53,50 @@ default_prompt_file = "prompts/default.md"
     () => ProjectContext.fromToml(`preamble = "a"\npreamble_file = "b.md"`, () => "x"),
     /not both/,
   );
+});
+
+test("ProjectContext parses worktree_dir and ephemeral_worktree_dir, defaults, and resolves paths", () => {
+  const empty = ProjectContext.empty();
+  assert.equal(empty.worktreeDir, undefined);
+  assert.equal(empty.ephemeralWorktreeDir, undefined);
+  assert.equal(empty.worktreeDirOrDefault(), "..");
+  assert.equal(empty.ephemeralWorktreeDirOrDefault(), "../.agent-runs");
+  assert.equal(empty.resolveWorktreeDir("/srv/repos/app"), resolve("/srv/repos/app", ".."));
+  assert.equal(
+    empty.resolveEphemeralWorktreeDir("/srv/repos/app"),
+    resolve("/srv/repos/app", "../.agent-runs"),
+  );
+  assert.equal(
+    empty.resolveWorktreeDir("/srv/repos/app", "../custom-fallback"),
+    resolve("/srv/repos/app", "../custom-fallback"),
+  );
+
+  const configured = ProjectContext.fromToml(`
+worktree_dir = "../.worktrees"
+ephemeral_worktree_dir = "../.runs"
+`);
+  assert.equal(configured.worktreeDir, "../.worktrees");
+  assert.equal(configured.ephemeralWorktreeDir, "../.runs");
+  assert.equal(configured.worktreeDirOrDefault(), "../.worktrees");
+  assert.equal(configured.ephemeralWorktreeDirOrDefault(), "../.runs");
+  assert.equal(
+    configured.resolveWorktreeDir("/srv/repos/app"),
+    resolve("/srv/repos/app", "../.worktrees"),
+  );
+  assert.equal(
+    configured.resolveEphemeralWorktreeDir("/srv/repos/app"),
+    resolve("/srv/repos/app", "../.runs"),
+  );
+
+  assert.throws(() => ProjectContext.fromToml(`worktree_dir = ""`), /worktree_dir/);
+  assert.throws(() => ProjectContext.fromToml(`worktree_dir = "   "`), /worktree_dir/);
+  assert.throws(
+    () => ProjectContext.fromToml(`worktree_dir = "../bad\\npath"`),
+    /worktree_dir/,
+  );
+  assert.throws(
+    () => ProjectContext.fromToml(`ephemeral_worktree_dir = "../bad\\u0000path"`),
+    /ephemeral_worktree_dir/,
+  );
+  assert.throws(() => ProjectContext.fromToml(`ephemeral_worktree_dir = 42`), /ephemeral_worktree_dir/);
 });
