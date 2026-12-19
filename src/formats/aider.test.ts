@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { parseRegistry, renderTarget } from "../llm-registry.ts";
 
 const FIXTURE = `
@@ -70,7 +70,8 @@ role = "executor"
 
 test("aider: an unknown role is rejected at validation", () => {
   assert.throws(
-    () => render(`
+    () =>
+      render(`
 [[target]]
 path = "out/aider.yml"
 format = "aider"

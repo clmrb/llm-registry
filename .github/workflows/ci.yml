@@ -12,22 +12,23 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Actions pinned by full commit SHA; the tag is in the trailing comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Install dependencies (pnpm, from the lockfile)
+      - name: Tests (zero runtime dependency, no install needed)
+        run: node --test src/*.test.ts src/formats/*.test.ts
+      - name: Install dev dependencies (pnpm, from the lockfile)
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+      - name: Lint and format check (Biome)
+        run: pnpm exec biome ci
       - name: Typecheck
         run: pnpm run typecheck
-      - name: Test
-        run: pnpm test
       - name: Self-check (example registry)
         run: |
           cp registry.example.toml registry.toml
@@ -63,3 +64,12 @@ jobs:
           pnpm install --frozen-lockfile
       - name: JSR dry run (slow types, published file list)
         run: deno publish --dry-run
+      - name: Single-file bundle (the release asset) runs on Node
+        run: |
+          deno bundle --platform node -o "$RUNNER_TEMP/llm-registry.mjs" src/llm-registry.ts
+          cd "$RUNNER_TEMP"
+          cp "$GITHUB_WORKSPACE/registry.example.toml" registry.toml
+          node llm-registry.mjs regen
+          node llm-registry.mjs check
+      - name: install.sh parses
+        run: sh -n install.sh

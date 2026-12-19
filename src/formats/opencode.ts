@@ -17,7 +17,9 @@ import { publishedAliases } from "../llm-registry.ts";
 export function validate(reg: Registry, spec: TargetSpec, errors: string[]): void {
   const o = spec.options;
   if (typeof o.provider !== "string" || o.provider === "") {
-    errors.push(`${spec.path}: provider: string expected (the provider id in the generated config)`);
+    errors.push(
+      `${spec.path}: provider: string expected (the provider id in the generated config)`,
+    );
   }
   if (typeof o.base_url !== "string" || !/^https?:\/\//.test(o.base_url)) {
     errors.push(`${spec.path}: base_url: http(s) URL expected`);
@@ -29,7 +31,9 @@ export function validate(reg: Registry, spec: TargetSpec, errors: string[]): voi
     if (typeof o.model !== "string") {
       errors.push(`${spec.path}: model: string expected`);
     } else if (!publishedAliases(reg, spec.klass).some(({ alias }) => alias === o.model)) {
-      errors.push(`${spec.path}: model: "${o.model}" is not an alias published for class ${spec.klass}`);
+      errors.push(
+        `${spec.path}: model: "${o.model}" is not an alias published for class ${spec.klass}`,
+      );
     }
   }
 }
@@ -37,7 +41,7 @@ export function validate(reg: Registry, spec: TargetSpec, errors: string[]): voi
 export function render(reg: Registry, spec: TargetSpec): string {
   const o = spec.options;
   const providerId = o.provider as string;
-  const config: Record<string, unknown> = { "$schema": "https://opencode.ai/config.json" };
+  const config: Record<string, unknown> = { $schema: "https://opencode.ai/config.json" };
   if (typeof o.model === "string") config.model = `${providerId}/${o.model}`;
   const provider: Record<string, unknown> = {
     name: providerId,

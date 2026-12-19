@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { parseToml } from "./toml.ts";
 
 test("toml: comments, scalars, arrays and tables", () => {
@@ -25,7 +25,7 @@ n = -1.5
 });
 
 test("toml: multi-line arrays", () => {
-  const t = parseToml("list = [\n  \"a\",\n  \"b\", # comment\n]\n");
+  const t = parseToml('list = [\n  "a",\n  "b", # comment\n]\n');
   assert.deepEqual(t.list, ["a", "b"]);
 });
 

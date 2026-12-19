@@ -42,13 +42,16 @@
   "scripts": {
     "test": "node --test src/*.test.ts src/formats/*.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "biome check",
+    "lint:fix": "biome check --write"
   },
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/node": "24.19.4",
     "typescript": "7.0.2"
   }

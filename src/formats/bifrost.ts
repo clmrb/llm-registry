@@ -30,7 +30,11 @@ export function validate(_reg: Registry, spec: TargetSpec, errors: string[]): vo
 
 export function render(reg: Registry, spec: TargetSpec): string {
   const excluded = new Set(
-    Array.isArray(spec.options.exclude_providers) ? (spec.options.exclude_providers as unknown[]).filter((x): x is string => typeof x === "string") : [],
+    Array.isArray(spec.options.exclude_providers)
+      ? (spec.options.exclude_providers as unknown[]).filter(
+          (x): x is string => typeof x === "string",
+        )
+      : [],
   );
   const klassProviders: Record<string, unknown> = {};
   for (const alias of admittedModels(reg, spec.klass)) {
@@ -57,7 +61,9 @@ export function render(reg: Registry, spec: TargetSpec): string {
         aliases,
       },
     ];
-    if (p.timeout !== undefined) (provider.network_config as Record<string, unknown>).default_request_timeout_in_seconds = p.timeout;
+    if (p.timeout !== undefined)
+      (provider.network_config as Record<string, unknown>).default_request_timeout_in_seconds =
+        p.timeout;
     klassProviders[providerName] = provider;
   }
   return JSON.stringify({ providers: klassProviders }, null, 2) + "\n";

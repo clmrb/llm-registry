@@ -1,6 +1,6 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DataClassification, compileGlob, normalizeText } from "./classification.ts";
+import { test } from "node:test";
+import { compileGlob, DataClassification, normalizeText } from "./classification.ts";
 
 const POLICY = `
 default = "confidential"
@@ -92,7 +92,10 @@ test("DataClassification.classifyText normalizes diacritics, respects word bound
   assert.equal(cls.classifyText("check 192.168.10.1 firewall").name, "confidential");
   assert.equal(cls.classifyText("restart app.internal now").name, "confidential");
   // Extra keywords supplied at runtime extend the named class without modifying config.
-  assert.equal(cls.classifyText("project codename zephyr", { confidential: ["zephyr"] }).name, "confidential");
+  assert.equal(
+    cls.classifyText("project codename zephyr", { confidential: ["zephyr"] }).name,
+    "confidential",
+  );
   assert.equal(cls.classifyText("ordinary status check").name, "team");
 });
 

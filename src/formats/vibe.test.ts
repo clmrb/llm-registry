@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { parseRegistry, renderTarget } from "../llm-registry.ts";
 
 const FIXTURE = `
@@ -68,7 +68,8 @@ active_model = "executor"
 test("vibe: an active model outside the class is rejected at validation", () => {
   // The reviewer role heads with the cloud model, which does not admit "private".
   assert.throws(
-    () => render(`
+    () =>
+      render(`
 [[target]]
 path = "out/vibe.toml"
 format = "vibe"

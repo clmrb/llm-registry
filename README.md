@@ -155,7 +155,7 @@ true` on a target to opt back in).
 ## Develop
 
 ```sh
-pnpm install && pnpm test && pnpm run typecheck
+pnpm install && pnpm test && pnpm run typecheck && pnpm run lint
 ```
 
 Install: [docs/install.md](docs/install.md) · CI: [docs/ci.md](docs/ci.md) ·
@@ -163,3 +163,4 @@ Formats: [docs/formats.md](docs/formats.md) · LLM setup:
 [llms.txt](llms.txt) · Releases: [changelog](docs/changelog.md) · Sibling
 project: [agent-perms](https://github.com/clmrb/agent-perms), the same idea for
 permissions. MIT license.
+
