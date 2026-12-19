@@ -11,9 +11,9 @@
   <rect width="880" height="300" rx="16" fill="var(--bg)"/>
   <rect x="20.5" y="20.5" width="839" height="259" fill="none" stroke="var(--line)"/><path d="M20 20 h18 M20 20 v18 M860 20 h-18 M860 20 v18 M20 280 h18 M20 280 v-18 M860 280 h-18 M860 280 v-18" stroke="var(--gold)" stroke-width="2" fill="none"/>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-    <text x="48" y="58" font-size="12" letter-spacing="3" fill="var(--gold)">LLM-REGISTRY  /  V0.1</text>
+    <text x="48" y="58" font-size="12" letter-spacing="3" fill="var(--gold)">LLM-REGISTRY  /  V0.2</text>
     <text x="48" y="92" font-size="24" font-weight="700" fill="var(--text)">One registry, every gateway and agent.</text>
-    <text x="48" y="116" font-size="13" fill="var(--dim)">Declare your LLM models once; generate and check every config.</text>
+    <text x="48" y="116" font-size="13" fill="var(--dim)">Declare models, data classes and context once; generate and check every config.</text>
 
     <text x="48" y="160" font-size="10" letter-spacing="2" fill="var(--dim)">01 SOURCE</text>
     <rect x="48.5" y="168.5" width="200" height="52" fill="none" stroke="var(--gold)"/>

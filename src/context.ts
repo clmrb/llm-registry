@@ -1,10 +1,13 @@
 /**
  * Project-specific delegation context: preambles, default prompts, instruction
- * file references and display labels, declared in configuration instead of
- * hardcoded in runner scripts or daemons.
+ * file references, worktree directories and display labels, declared in
+ * configuration instead of hardcoded in runner scripts or daemons.
  */
-import { isAbsolute } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { parseToml } from "./toml.ts";
+
+const DEFAULT_WORKTREE_DIR = "..";
+const DEFAULT_EPHEMERAL_WORKTREE_DIR = "../.agent-runs";
 
 /** Reader resolving a relative file path inside the registry's base directory. */
 export type RelativeFileReader = (relPath: string) => string | null;
@@ -17,6 +20,10 @@ export interface ProjectContextInit {
   preamble?: string;
   /** Default prompt template used when a launcher is invoked without an explicit prompt. */
   defaultPrompt?: string;
+  /** Base directory for persistent git worktrees (may start with `..`, e.g. `".."` or `"../.worktrees"`). */
+  worktreeDir?: string;
+  /** Base directory for ephemeral agent run worktrees (may start with `..`, e.g. `"../.agent-runs"`). */
+  ephemeralWorktreeDir?: string;
   /** Optional per-role preamble templates overriding the default preamble. */
   rolePreambles?: Readonly<Record<string, string>>;
   /** Arbitrary project labels/names (e.g. relay display names, channel names). */
@@ -31,6 +38,15 @@ function safeRelativePath(value: unknown, where: string, errors: string[]): stri
   if (isAbsolute(value) || value.split(/[\\/]/).includes("..")) {
     errors.push(`${where}: relative path inside the base directory expected`);
     return null;
+  }
+  return value;
+}
+
+function safeDirPath(value: unknown, where: string, errors: string[]): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || value.trim() === "" || /[\0\r\n]/.test(value)) {
+    errors.push(`${where}: non-empty single-line directory path expected`);
+    return undefined;
   }
   return value;
 }
@@ -81,6 +97,10 @@ export class ProjectContext {
   readonly preamble?: string;
   /** Default prompt used by interactive session launchers when none is supplied. */
   readonly defaultPrompt?: string;
+  /** Configured base directory for persistent git worktrees (unset when not declared). */
+  readonly worktreeDir?: string;
+  /** Configured base directory for ephemeral agent run worktrees (unset when not declared). */
+  readonly ephemeralWorktreeDir?: string;
   /** Per-role preamble templates overriding `preamble`. */
   readonly rolePreambles: ReadonlyMap<string, string>;
   /** Free-form string labels consumed by project tooling (relay names, titles, etc.). */
@@ -91,6 +111,8 @@ export class ProjectContext {
     this.instructionsFile = init.instructionsFile;
     this.preamble = init.preamble;
     this.defaultPrompt = init.defaultPrompt;
+    this.worktreeDir = init.worktreeDir;
+    this.ephemeralWorktreeDir = init.ephemeralWorktreeDir;
     this.rolePreambles = new Map(Object.entries(init.rolePreambles ?? {}));
     this.labels = Object.freeze({ ...(init.labels ?? {}) });
   }
@@ -98,6 +120,29 @@ export class ProjectContext {
   /** Return an empty context with no templates or labels. */
   static empty(): ProjectContext {
     return new ProjectContext();
+  }
+
+  /** Return the configured worktree directory, or `fallback` (`".."`) when unset. */
+  worktreeDirOrDefault(fallback: string = DEFAULT_WORKTREE_DIR): string {
+    return this.worktreeDir ?? fallback;
+  }
+
+  /** Return the configured ephemeral worktree directory, or `fallback` (`"../.agent-runs"`) when unset. */
+  ephemeralWorktreeDirOrDefault(fallback: string = DEFAULT_EPHEMERAL_WORKTREE_DIR): string {
+    return this.ephemeralWorktreeDir ?? fallback;
+  }
+
+  /** Resolve the persistent worktree directory against `mainCheckout`, defaulting to `fallback` (`".."`). */
+  resolveWorktreeDir(mainCheckout: string, fallback: string = DEFAULT_WORKTREE_DIR): string {
+    return resolve(mainCheckout, this.worktreeDir ?? fallback);
+  }
+
+  /** Resolve the ephemeral worktree directory against `mainCheckout`, defaulting to `fallback` (`"../.agent-runs"`). */
+  resolveEphemeralWorktreeDir(
+    mainCheckout: string,
+    fallback: string = DEFAULT_EPHEMERAL_WORKTREE_DIR,
+  ): string {
+    return resolve(mainCheckout, this.ephemeralWorktreeDir ?? fallback);
   }
 
   /** Return the raw preamble template for `role` (role-specific override or default). */
@@ -164,6 +209,12 @@ export class ProjectContext {
       readRelative,
       errors,
     );
+    const worktreeDir = safeDirPath(raw.worktree_dir, "context.worktree_dir", errors);
+    const ephemeralWorktreeDir = safeDirPath(
+      raw.ephemeral_worktree_dir,
+      "context.ephemeral_worktree_dir",
+      errors,
+    );
 
     const rolePreambles: Record<string, string> = {};
     if (raw.roles !== undefined) {
@@ -202,6 +253,8 @@ export class ProjectContext {
       instructionsFile,
       preamble,
       defaultPrompt,
+      worktreeDir,
+      ephemeralWorktreeDir,
       rolePreambles,
       labels,
     });

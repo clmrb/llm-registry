@@ -19,7 +19,8 @@
  *     (`context_window`, `warnings`, `thinking`, `harness_notes`);
  *   - roles: ordered fallback chains of model aliases;
  *   - optional project context (inline `[context]` or referenced `context.toml`):
- *     delegation preambles, default prompts, instructions file and labels;
+ *     delegation preambles, default prompts, instructions file, worktree
+ *     directories and labels;
  *   - `[[target]]` entries: which files to generate, in which format, for which
  *     data class.
  *
@@ -28,7 +29,7 @@
  *   llm-registry [--registry <file>] [--root <dir>] check
  *   llm-registry [--registry <file>] [--root <dir>] resolve <role> [--class <name>] [--mode interactive|non-interactive] [--kind openai|cli]
  *   llm-registry [--registry <file>] [--root <dir>] classify (--path <p>... | --text <t>)
- *   llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] | default-prompt | instructions-file | label <key>)
+ *   llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] | default-prompt | instructions-file | worktree-dir [--base <dir>] | ephemeral-worktree-dir [--base <dir>] | label <key>)
  *   llm-registry [--registry <file>] [--root <dir>] classes [--usable]
  *
  * Never edit a generated target: change the registry, then regen.
@@ -929,8 +930,20 @@ const USAGE = `Usage:
   llm-registry [--registry <file>] [--root <dir>] check
   llm-registry [--registry <file>] [--root <dir>] resolve <role> [--class <name>] [--mode interactive|non-interactive] [--kind openai|cli]
   llm-registry [--registry <file>] [--root <dir>] classify (--path <p>... | --text <t>)
-  llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] | default-prompt | instructions-file | label <key>)
+  llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] | default-prompt | instructions-file | worktree-dir [--base <dir>] | ephemeral-worktree-dir [--base <dir>] | label <key>)
   llm-registry [--registry <file>] [--root <dir>] classes [--usable]`;
+
+function parseBaseFlag(args: string[]): { base?: string } | null {
+  if (args.length === 0) return {};
+  if (args.length === 2 && args[0] === "--base" && args[1] !== "") {
+    return { base: args[1] };
+  }
+  if (args.length === 1 && args[0].startsWith("--base=")) {
+    const base = args[0].slice("--base=".length);
+    if (base !== "") return { base };
+  }
+  return null;
+}
 
 function parseResolveFlags(
   args: string[],
@@ -1078,6 +1091,32 @@ export function main(argv: string[], registryPath: string): number {
     }
     if (sub === "instructions-file" && rest.length === 2) {
       if (reg.context.instructionsFile !== undefined) console.log(reg.context.instructionsFile);
+      return 0;
+    }
+    if (sub === "worktree-dir") {
+      const parsed = parseBaseFlag(rest.slice(2));
+      if (parsed === null) {
+        console.error(USAGE);
+        return 2;
+      }
+      console.log(
+        parsed.base !== undefined
+          ? reg.context.resolveWorktreeDir(parsed.base)
+          : reg.context.worktreeDirOrDefault(),
+      );
+      return 0;
+    }
+    if (sub === "ephemeral-worktree-dir") {
+      const parsed = parseBaseFlag(rest.slice(2));
+      if (parsed === null) {
+        console.error(USAGE);
+        return 2;
+      }
+      console.log(
+        parsed.base !== undefined
+          ? reg.context.resolveEphemeralWorktreeDir(parsed.base)
+          : reg.context.ephemeralWorktreeDirOrDefault(),
+      );
       return 0;
     }
     if (sub === "label" && rest.length === 3) {

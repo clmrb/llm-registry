@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   LlmRegistry,
@@ -421,6 +421,61 @@ chain = ["small"]
     const usable = capture([...base, "classes", "--usable"]);
     assert.equal(usable.code, 0);
     assert.equal(usable.out, "public\ninternal\nprivate");
+
+    // Default worktree directories when not configured in context.toml
+    const wtDefault = capture([...base, "context", "worktree-dir"]);
+    assert.equal(wtDefault.code, 0);
+    assert.equal(wtDefault.out, "..");
+
+    const wtDefaultBase = capture([...base, "context", "worktree-dir", "--base", "/srv/repos/app"]);
+    assert.equal(wtDefaultBase.code, 0);
+    assert.equal(wtDefaultBase.out, resolve("/srv/repos/app", ".."));
+
+    const ephDefault = capture([...base, "context", "ephemeral-worktree-dir"]);
+    assert.equal(ephDefault.code, 0);
+    assert.equal(ephDefault.out, "../.agent-runs");
+
+    const ephDefaultBase = capture([...base, "context", "ephemeral-worktree-dir", "--base=/srv/repos/app"]);
+    assert.equal(ephDefaultBase.code, 0);
+    assert.equal(ephDefaultBase.out, resolve("/srv/repos/app", "../.agent-runs"));
+
+    // Configured worktree directories in context.toml
+    writeFileSync(
+      join(dir, "config/context.toml"),
+      `instructions_file = "AGENTS.md"
+preamble = "Task {role} ({model}, {class}) — {instructions_file}"
+default_prompt = "Follow the spec."
+worktree_dir = "../.worktrees"
+ephemeral_worktree_dir = "../.runs"
+[labels]
+relay = "Pilot"
+`,
+    );
+
+    const wtConfigured = capture([...base, "context", "worktree-dir"]);
+    assert.equal(wtConfigured.code, 0);
+    assert.equal(wtConfigured.out, "../.worktrees");
+
+    const wtConfiguredBase = capture([...base, "context", "worktree-dir", "--base", "/srv/repos/app"]);
+    assert.equal(wtConfiguredBase.code, 0);
+    assert.equal(wtConfiguredBase.out, resolve("/srv/repos/app", "../.worktrees"));
+
+    const ephConfigured = capture([...base, "context", "ephemeral-worktree-dir"]);
+    assert.equal(ephConfigured.code, 0);
+    assert.equal(ephConfigured.out, "../.runs");
+
+    const ephConfiguredBase = capture([
+      ...base,
+      "context",
+      "ephemeral-worktree-dir",
+      "--base",
+      "/srv/repos/app",
+    ]);
+    assert.equal(ephConfiguredBase.code, 0);
+    assert.equal(ephConfiguredBase.out, resolve("/srv/repos/app", "../.runs"));
+
+    const badUsage = capture([...base, "context", "worktree-dir", "--base"]);
+    assert.equal(badUsage.code, 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

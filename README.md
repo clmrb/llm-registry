@@ -35,7 +35,8 @@ it writes the others and fails in CI when one is stale.
   `harness_notes` on models, plus `interactive_only_classes` on providers — surfaced
   automatically by `resolve` without hardcoding model names in scripts.
 - **Project context**: optional `context.toml` (or `[context]`) for delegation preambles,
-  default prompts, instructions file references and labels (`context` command).
+  default prompts, instructions file references, worktree directories (`worktree_dir`,
+  `ephemeral_worktree_dir`) and labels (`context` command).
 - **No secrets**: only the *name* of the key variable is written (`api_key_env`).
 
 ## Use it
