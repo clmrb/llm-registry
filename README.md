@@ -4,6 +4,7 @@
   <a href="https://www.npmjs.com/package/@clmrb/llm-registry"><img src="https://img.shields.io/npm/v/@clmrb/llm-registry?logo=npm&label=npm" alt="npm version"></a>
   <a href="https://jsr.io/@clmrb/llm-registry"><img src="https://jsr.io/badges/@clmrb/llm-registry" alt="JSR version"></a>
   <a href="https://jsr.io/@clmrb/llm-registry/score"><img src="https://jsr.io/badges/@clmrb/llm-registry/score" alt="JSR score"></a>
+  <a href="https://github.com/clmrb/llm-registry/releases/latest"><img src="https://img.shields.io/github/v/release/clmrb/llm-registry?logo=github&label=release" alt="GitHub release"></a>
   <a href="https://github.com/clmrb/llm-registry/actions/workflows/ci.yml"><img src="https://github.com/clmrb/llm-registry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/node/v/@clmrb/llm-registry?logo=nodedotjs" alt="Node version">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/clmrb/llm-registry" alt="MIT license"></a>
@@ -41,6 +42,13 @@ cp node_modules/@clmrb/llm-registry/registry.example.toml registry.toml
 npx llm-registry regen      # write every generated file
 npx llm-registry check      # exit 1 if one is stale: run it in CI
 npx llm-registry resolve executor --class internal   # which model runs this role
+```
+
+Or as a global `llm-registry` command (one checksum-verified file in `~/.local/bin`; set
+`LLM_REGISTRY_VERSION=v0.1.2` to pin, `LLM_REGISTRY_INSTALL_DIR` to move it):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/clmrb/llm-registry/main/install.sh | sh
 ```
 
 ## A registry in 15 lines
