@@ -23,7 +23,10 @@
     "llm-registry": "dist/llm-registry.js"
   },
   "exports": {
-    ".": "./dist/llm-registry.js"
+    ".": {
+      "types": "./dist/llm-registry.d.ts",
+      "default": "./dist/llm-registry.js"
+    }
   },
   "files": [
     "dist/",

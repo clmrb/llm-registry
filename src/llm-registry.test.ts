@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  LlmRegistry,
+  main,
   parseRegistry,
   renderTarget,
   resolveRole,
@@ -191,5 +194,234 @@ test("regen is deterministic: two renders produce identical bytes", () => {
   const reg = parseRegistry(exampleSrc);
   for (const spec of reg.targets) {
     assert.equal(renderTarget(reg, spec), renderTarget(parseRegistry(exampleSrc), spec));
+  }
+});
+
+test("OO LlmRegistry loads external classification.toml + context.toml, enforces blocked class and interactive_only_classes", () => {
+  const files = new Map<string, string>([
+    [
+      "policy/classification.toml",
+      `
+default = "restricted"
+default_message = "standard"
+
+[[class]]
+name = "open"
+
+[[class]]
+name = "standard"
+
+[[class]]
+name = "restricted"
+keywords = ["salary"]
+
+[[class]]
+name = "vault"
+blocked = true
+
+[[rule]]
+path = "**/*.key"
+class = "vault"
+
+[[rule]]
+path = "docs/**"
+class = "standard"
+`,
+    ],
+    [
+      "policy/context.toml",
+      `
+instructions_file = "AGENTS.md"
+preamble = "Run {role} on {model} ({class}); read {instructions_file}."
+default_prompt = "Read the spec in this worktree."
+
+[labels]
+relay_name = "Dispatcher"
+`,
+    ],
+  ]);
+
+  const regSrc = `
+classification = "policy/classification.toml"
+context = "policy/context.toml"
+
+[providers.local]
+kind = "openai"
+base_url = "http://llm.internal.example/v1"
+data_classes = ["open", "standard", "restricted"]
+
+[providers.sub]
+kind = "cli"
+data_classes = ["open", "standard", "restricted"]
+interactive_only_classes = ["restricted"]
+
+[models.local-coder]
+provider = "local"
+id = "coder-32k"
+capabilities = ["code-agent"]
+family = "alpha"
+context_window = 32768
+thinking = "low"
+warnings = ["Context limited to 32k tokens; prefer small units."]
+harness_notes = "Disable extended thinking for large code generation."
+
+[models.sub-coder]
+provider = "sub"
+id = "sub-coder-1"
+capabilities = ["code-agent"]
+family = "beta"
+
+[roles.executor]
+chain = ["sub-coder", "local-coder"]
+`;
+
+  const reg = LlmRegistry.parse(regSrc, { readFile: (p) => files.get(p) ?? null });
+  assert.deepEqual(reg.dataClasses, ["open", "standard", "restricted", "vault"]);
+  assert.equal(reg.classifyPath("certs/tls.key").name, "vault");
+  assert.equal(reg.classifyText("monthly salary update").name, "restricted");
+
+  // Interactive mode allows sub-coder for restricted; non-interactive mode falls back to local-coder.
+  const interactive = reg.resolve("executor", "restricted", { mode: "interactive" });
+  assert.equal(interactive.head, "sub-coder");
+
+  const unattended = reg.resolve("executor", "restricted", { mode: "non-interactive" });
+  assert.equal(unattended.head, "local-coder");
+  assert.equal(unattended.context_window, 32768);
+  assert.equal(unattended.thinking, "low");
+  assert.deepEqual(unattended.warnings, ["Context limited to 32k tokens; prefer small units."]);
+  assert.equal(unattended.harness_notes, "Disable extended thinking for large code generation.");
+
+  // Context renders from the resolved role.
+  assert.equal(
+    reg.context.renderPreamble({
+      role: unattended.role,
+      model: unattended.model,
+      class: unattended.klass,
+    }),
+    "Run executor on coder-32k (restricted); read AGENTS.md.",
+  );
+
+  // Blocked class can never be resolved.
+  assert.throws(() => reg.resolve("executor", "vault"), /blocked/);
+
+  // Provider or target admitting a blocked class is rejected at parse time.
+  assert.throws(
+    () =>
+      LlmRegistry.parse(regSrc.replace('["open", "standard", "restricted"]', '["open", "vault"]'), {
+        readFile: (p) => files.get(p) ?? null,
+      }),
+    /blocked class "vault"/,
+  );
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        regSrc + '\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "vault"\n',
+        { readFile: (p) => files.get(p) ?? null },
+      ),
+    /blocked class "vault"/,
+  );
+
+  // skipProviders skips exhausted links and surfaces them in skipped.
+  const skipped = reg.resolve("executor", "standard", { skipProviders: new Set(["sub"]) });
+  assert.equal(skipped.head, "local-coder");
+  assert.deepEqual(skipped.skipped, ["sub-coder"]);
+});
+
+test("CLI supports --root, resolve warnings, classify, context, and classes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "llm-registry-cli."));
+  try {
+    mkdirSync(join(dir, "config"), { recursive: true });
+    writeFileSync(
+      join(dir, "config/classification.toml"),
+      `default = "private"
+default_message = "internal"
+[[class]]
+name = "public"
+[[class]]
+name = "internal"
+[[class]]
+name = "private"
+keywords = ["medical"]
+[[class]]
+name = "secret"
+blocked = true
+[[rule]]
+path = "**/*.env"
+class = "secret"
+`,
+    );
+    writeFileSync(
+      join(dir, "config/context.toml"),
+      `instructions_file = "AGENTS.md"
+preamble = "Task {role} ({model}, {class}) — {instructions_file}"
+default_prompt = "Follow the spec."
+[labels]
+relay = "Pilot"
+`,
+    );
+    writeFileSync(
+      join(dir, "config/llm.toml"),
+      `classification = "config/classification.toml"
+context = "config/context.toml"
+
+[providers.local]
+kind = "openai"
+base_url = "http://llm.internal.example/v1"
+data_classes = ["public", "internal", "private"]
+
+[models.small]
+provider = "local"
+id = "small-1"
+capabilities = ["quick"]
+family = "f1"
+context_window = 32768
+thinking = "low"
+warnings = ["Small context window"]
+
+[roles.quick]
+chain = ["small"]
+`,
+    );
+
+    const capture = (argv: string[]): { code: number; out: string } => {
+      const lines: string[] = [];
+      const orig = console.log;
+      console.log = (...args: unknown[]) => lines.push(args.join(" "));
+      try {
+        const code = main(argv, join(dir, "config/llm.toml"));
+        return { code, out: lines.join("\n") };
+      } finally {
+        console.log = orig;
+      }
+    };
+
+    const base = ["--root", dir, "--registry", join(dir, "config/llm.toml")];
+    const resolved = capture([...base, "resolve", "quick", "--class", "private"]);
+    assert.equal(resolved.code, 0);
+    assert.match(resolved.out, /context_window=32768/);
+    assert.match(resolved.out, /thinking=low/);
+    assert.match(resolved.out, /warning=Small context window/);
+
+    const clsPath = capture([...base, "classify", "--path", "app/.env"]);
+    assert.equal(clsPath.code, 0);
+    assert.match(clsPath.out, /class=secret\nblocked=true/);
+
+    const clsText = capture([...base, "classify", "--text", "medical appointment"]);
+    assert.equal(clsText.code, 0);
+    assert.match(clsText.out, /class=private\nblocked=false/);
+
+    const preamble = capture([...base, "context", "preamble", "quick", "--class", "internal"]);
+    assert.equal(preamble.code, 0);
+    assert.equal(preamble.out, "Task quick (small-1, internal) — AGENTS.md");
+
+    const prompt = capture([...base, "context", "default-prompt"]);
+    assert.equal(prompt.code, 0);
+    assert.equal(prompt.out, "Follow the spec.");
+
+    const usable = capture([...base, "classes", "--usable"]);
+    assert.equal(usable.code, 0);
+    assert.equal(usable.out, "public\ninternal\nprivate");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

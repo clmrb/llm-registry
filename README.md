@@ -28,8 +28,14 @@ it writes the others and fails in CI when one is stale.
 
 - **Roles** (`executor`, `reviewer`...): a fallback chain of models. Clients ask for
   the role, never for the model behind it.
-- **Data classes** (e.g. `public` < `internal` < `private`): a gateway only serves
-  models whose provider is allowed to see its class.
+- **Configurable data classification** (`public` < `internal` < `private` < `secret`, or
+  your own scale): inline or in a dedicated `classification.toml` with mandatory blocked
+  classes, path glob rules, and text/keyword classification (`classify` command).
+- **Model metadata & warnings**: declare `context_window`, `warnings`, `thinking`, and
+  `harness_notes` on models, plus `interactive_only_classes` on providers — surfaced
+  automatically by `resolve` without hardcoding model names in scripts.
+- **Project context**: optional `context.toml` (or `[context]`) for delegation preambles,
+  default prompts, instructions file references and labels (`context` command).
 - **No secrets**: only the *name* of the key variable is written (`api_key_env`).
 
 ## Use it
@@ -41,7 +47,9 @@ npm i -D @clmrb/llm-registry
 cp node_modules/@clmrb/llm-registry/registry.example.toml registry.toml
 npx llm-registry regen      # write every generated file
 npx llm-registry check      # exit 1 if one is stale: run it in CI
-npx llm-registry resolve executor --class internal   # which model runs this role
+npx llm-registry resolve executor --class internal --mode non-interactive
+npx llm-registry classify --path src/app.ts --path .env
+npx llm-registry context preamble executor --class internal
 ```
 
 Or as a global `llm-registry` command (one checksum-verified file in `~/.local/bin`; set
