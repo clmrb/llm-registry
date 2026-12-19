@@ -166,13 +166,13 @@ export class ProjectContext {
       ...vars,
     };
     return template.replace(/\{([a-zA-Z0-9_-]+)\}/g, (full, key: string) =>
-      Object.prototype.hasOwnProperty.call(merged, key) ? merged[key] : full,
+      Object.hasOwn(merged, key) ? merged[key] : full,
     );
   }
 
   /** Return a configured label value, or `fallback` (empty string by default) when unset. */
   label(key: string, fallback = ""): string {
-    return Object.prototype.hasOwnProperty.call(this.labels, key) ? this.labels[key] : fallback;
+    return Object.hasOwn(this.labels, key) ? this.labels[key] : fallback;
   }
 
   /** Parse a standalone `context.toml` document into a validated {@link ProjectContext}. */
@@ -201,7 +201,13 @@ export class ProjectContext {
       }
     }
 
-    const preamble = loadTextOrFile(raw.preamble, raw.preamble_file, "context.preamble", readRelative, errors);
+    const preamble = loadTextOrFile(
+      raw.preamble,
+      raw.preamble_file,
+      "context.preamble",
+      readRelative,
+      errors,
+    );
     const defaultPrompt = loadTextOrFile(
       raw.default_prompt,
       raw.default_prompt_file,
@@ -228,7 +234,13 @@ export class ProjectContext {
             continue;
           }
           const t = entry as Record<string, unknown>;
-          const rp = loadTextOrFile(t.preamble, t.preamble_file, `${where}.preamble`, readRelative, errors);
+          const rp = loadTextOrFile(
+            t.preamble,
+            t.preamble_file,
+            `${where}.preamble`,
+            readRelative,
+            errors,
+          );
           if (rp !== undefined) rolePreambles[roleName] = rp;
         }
       }

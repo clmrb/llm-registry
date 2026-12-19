@@ -11,7 +11,10 @@ import { parseToml } from "./toml.ts";
 
 /** Strip Unicode combining diacritics and lowercase text for accent-insensitive matching. */
 export function normalizeText(text: string): string {
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 }
 
 function escapeRegex(s: string): string {
@@ -336,7 +339,10 @@ export class DataClassification {
         }
         const keywords: string[] = [];
         if (t.keywords !== undefined) {
-          if (!Array.isArray(t.keywords) || t.keywords.some((x) => typeof x !== "string" || x === "")) {
+          if (
+            !Array.isArray(t.keywords) ||
+            t.keywords.some((x) => typeof x !== "string" || x === "")
+          ) {
             errors.push(`${where}.keywords: array of non-empty strings expected`);
           } else {
             keywords.push(...(t.keywords as string[]));
@@ -344,7 +350,10 @@ export class DataClassification {
         }
         const patterns: string[] = [];
         if (t.patterns !== undefined) {
-          if (!Array.isArray(t.patterns) || t.patterns.some((x) => typeof x !== "string" || x === "")) {
+          if (
+            !Array.isArray(t.patterns) ||
+            t.patterns.some((x) => typeof x !== "string" || x === "")
+          ) {
             errors.push(`${where}.patterns: array of regex strings expected`);
           } else {
             for (const p of t.patterns as string[]) {

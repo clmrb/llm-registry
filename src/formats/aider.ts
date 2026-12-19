@@ -26,7 +26,9 @@ export function render(reg: Registry, spec: TargetSpec): string {
   if (provider.api_key_env === undefined) {
     lines.push("# The endpoint needs no key.");
   } else {
-    lines.push(`# Set the key first (never commit it): export OPENAI_API_KEY="\${${provider.api_key_env}}"`);
+    lines.push(
+      `# Set the key first (never commit it): export OPENAI_API_KEY="\${${provider.api_key_env}}"`,
+    );
   }
   lines.push(`model: openai/${res.model}`, `openai-api-base: ${gatewayUrl(provider)}`);
   return lines.join("\n") + "\n";

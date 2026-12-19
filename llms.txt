@@ -1,0 +1,226 @@
+# llm-registry
+
+> Declare your LLM providers, models, roles, data classification and project context once in `registry.toml`. Generate and verify gateway (`litellm`, `bifrost`) and agent-harness (`opencode`, `codex`, `aider`, `vibe`, `pi`, `env`, `json`) configs with zero drift. Zero runtime dependencies; Node.js 22+ (Deno and Bun also work).
+
+This file gives an LLM or coding agent everything it needs to install, configure and wire `@clmrb/llm-registry` into a repository accurately.
+
+## Hard rules
+
+1. **Never write secret values or API keys into `registry.toml` or any generated file.** Only declare the environment variable *name* in `api_key_env` (e.g. `api_key_env = "OPENAI_API_KEY"`). Omit `api_key_env` for keyless endpoints.
+2. **Never edit generated target files (or generated blocks) by hand.** Always edit `registry.toml` (or linked `classification.toml` / `context.toml`) and run `llm-registry regen`.
+3. **Never place `kind = "cli"` providers in a gateway target.** CLI subscription providers are only used by direct `resolve` runs; gateways (`litellm`, `bifrost`) only serve `kind = "openai"` providers that admit the target's class in `non-interactive` mode.
+4. **Never list a `blocked = true` data class in any provider's `data_classes` or any `[[target]]` `class`.** Blocked classes (such as `secret`) exist so `classify` can refuse them; they can never be sent to a provider.
+5. **Respect `differ_from` family independence.** If `[roles.reviewer]` sets `differ_from = "executor"`, the head model of `reviewer` must have a different `family` string than the head model of `executor`.
+6. **Respect the built-in TOML subset.** `llm-registry` uses a zero-dependency TOML parser supporting `#` comments, `key = value`, `[dotted.table]`, `[[dotted.array]]`, basic (`"..."`) and literal (`'...'`) strings, numbers, booleans, inline tables and single/multi-line arrays. Avoid multi-line strings (`"""`) and TOML dates.
+
+## Setup playbook
+
+Follow these steps when asked to set up `@clmrb/llm-registry` in a repository:
+
+1. **Inspect the repository first.**
+   - Check the package manager (`pnpm-lock.yaml`, `package-lock.json`, `bun.lock*`, or no Node project).
+   - Detect existing gateway or harness configs: LiteLLM YAML files, Bifrost `config.json`, `opencode.json`, `.codex/config.toml`, `.aider.conf.yml`, `.vibe/config.toml`, `pi` `models.json`, `.env` files, CI workflows in `.github/workflows/`.
+   - Note any existing model/role scripts or agent instruction files (`AGENTS.md`, `CLAUDE.md`).
+2. **Clarify only what cannot be inferred** (keep it brief):
+   - Which providers and endpoints are used (self-hosted OpenAI-compatible URLs, cloud APIs, CLI subscriptions) and their `api_key_env` variable names.
+   - Data sensitivity classes (simple `data_classes = [...]` list or full `classification.toml` with a `blocked = true` class and path/text rules).
+   - Roles and fallback order (e.g. `executor`, `reviewer`, `quick`).
+   - Which target files/formats should be generated (and whether existing manual files like `.vibe/config.toml` need `block = true`).
+3. **Install the CLI.**
+   - In a JS/TS project (preferred, pinned for CI and teammates):
+     - pnpm: `pnpm add -D --save-exact @clmrb/llm-registry`
+     - npm: `npm install -D --save-exact @clmrb/llm-registry`
+     - bun: `bun add -d --exact @clmrb/llm-registry`
+   - Without a `package.json`: run on demand with `npx @clmrb/llm-registry <cmd>`, or install globally via `curl -fsSL https://raw.githubusercontent.com/clmrb/llm-registry/main/install.sh | sh` (checksum-verified single file in `~/.local/bin`), or via Deno (`deno run --allow-read --allow-write jsr:@clmrb/llm-registry <cmd>`).
+4. **Create `registry.toml`** (start from `node_modules/@clmrb/llm-registry/registry.example.toml` or the schema below), plus optional `classification.toml` and `context.toml` if needed.
+5. **Generate and verify targets.**
+   - Run `pnpm exec llm-registry regen` (or `npx @clmrb/llm-registry regen`).
+   - Run `pnpm exec llm-registry check` and confirm exit code `0`.
+   - Sanity-check role resolution with `pnpm exec llm-registry resolve <role> --class <class>`.
+6. **Wire drift detection into CI.**
+   - Add `llm-registry --registry registry.toml check` to `.github/workflows/ci.yml` (see "CI integration" below).
+
+## Canonical file schema
+
+### 1. `registry.toml`
+
+Declare **only one** of:
+- `data_classes = ["public", "internal", "private"]` (ordered least → most sensitive), OR
+- `classification = "classification.toml"` (relative path to a classification file), OR
+- inline `[classification]` table / `[[data_class]]` tables.
+
+```toml
+data_classes = ["public", "internal", "private"]
+# Or: classification = "classification.toml"
+# Optional: context = "context.toml" (or inline [context] table)
+
+[providers.self-hosted]
+kind = "openai"                         # required: "openai" or "cli"
+base_url = "http://llm.internal/v1"     # required when kind = "openai" (http/https)
+# gateway_base_url = "http://10.0.2.2:9000/v1" # optional URL override used by gateways
+api_key_env = "SELF_HOSTED_API_KEY"     # optional: env var NAME only (omit if keyless)
+litellm_prefix = "openai"               # optional: default "openai"
+data_classes = ["public", "internal", "private"] # required: non-blocked classes admitted
+# interactive_only_classes = ["private"] # optional subset of data_classes denied in non-interactive mode & gateways
+timeout = 1200                          # optional: positive seconds
+# budget_eur_month = 20                 # optional: non-negative number (metadata)
+
+[providers.subscription]
+kind = "cli"                            # never served by gateways; resolve-only
+data_classes = ["public", "internal"]
+
+[models.small]
+provider = "self-hosted"                # required: key in [providers.*]
+id = "small-model"                      # required: provider-side model id
+capabilities = ["quick", "code-agent"]  # optional: string array
+family = "example"                      # optional: checked by roles.<name>.differ_from
+reasoning = false                       # optional: boolean (propagated to pi)
+context_window = 65536                  # optional: positive integer
+warnings = ["Short context window"]     # optional: string array surfaced by resolve
+thinking = "low"                        # optional: string hint for harnesses
+harness_notes = "Prefer focused tasks"  # optional: guidance note surfaced by resolve
+
+[roles.executor]
+chain = ["small", "cloud-coder"]        # required: ordered model aliases, primary first
+
+[roles.reviewer]
+chain = ["big"]
+differ_from = "executor"                # optional: head model family must differ from executor's head
+
+[[target]]
+path = "generated/litellm-internal.yaml" # required: relative path (no "..", not absolute)
+format = "litellm"                       # required: one of the 9 formats below
+class = "internal"                       # required: declared non-blocked data class
+# block = true                           # optional: rewrite only between generated markers
+# Plus format-specific options below
+```
+
+### 2. Format-specific `[[target]]` options
+
+| `format` | Required options | Optional options | Notes |
+| --- | --- | --- | --- |
+| `litellm` | *(none)* | `fallbacks` (bool), `router` (string[]), `exclude_providers` (string[]), `header` (string[]), `model_info_refresh` (bool, default `false`) | Sets `disable_model_info_refresh: true` unless `model_info_refresh = true`. |
+| `bifrost` | *(none)* | `exclude_providers` (string[]) | Emits Bifrost `config.json`. Keyless providers emit `"value": "none"`. |
+| `opencode` | `provider`, `base_url` | `api_key_env`, `model` (published alias) | Emits `opencode.json` custom provider. |
+| `codex` | `provider`, `base_url` | `api_key_env`, `model` (published alias) | `provider` must not be reserved (`openai`, `ollama`, `lmstudio`, `amazon-bedrock`, `amazon-bedrock-runtime`, `gcp`). |
+| `aider` | `role` | *(none)* | Pins `model` and `openai-api-base` for the role's head model at `class`. |
+| `env` | `role` | *(none)* | Neutral `.env` with base URL, model, and key variable name. |
+| `json` | `role` | *(none)* | Neutral JSON with base URL, model, and key variable name. |
+| `pi` | `provider`, `base_url`, `api_key_env` | `block` (bool) | Emits `models.json` with `reasoning` flag per model. |
+| `vibe` | `provider`, `base_url`, `api_key_env`, `active_model` (published alias) | `block` (bool, recommended for manual `.vibe/config.toml`) | Emits `[[providers]]` and `[[models]]` block. |
+
+### 3. Optional `classification.toml`
+
+Referenced via `classification = "classification.toml"` in `registry.toml`. By default when using `classification.toml` or `[classification]`, at least one class must have `blocked = true` (override with `require_blocked = false`).
+
+```toml
+default = "private"
+default_message = "public"
+require_blocked = true
+
+[[class]]
+name = "public"
+
+[[class]]
+name = "internal"
+keywords = ["homelab", "lan"]
+
+[[class]]
+name = "private"
+keywords = ["salary", "medical"]
+patterns = ["\\bFR\\d{2}[0-9A-Z]{23}\\b"]
+
+[[class]]
+name = "secret"
+blocked = true
+keywords = ["password", "api_key", "private_key"]
+
+# Ordered git-style globs (blocked rules always take precedence; first match wins).
+[[rule]]
+path = "**/.env*"
+class = "secret"
+
+[[rule]]
+path = "src/**"
+class = "internal"
+```
+
+### 4. Optional `context.toml` (or `[context]` inline)
+
+Referenced via `context = "context.toml"` in `registry.toml`. Supports inline text (`preamble`, `default_prompt`) OR file references (`preamble_file`, `default_prompt_file` — never both).
+
+```toml
+instructions_file = "AGENTS.md"
+preamble = "You are {role} running {model} ({provider}) for class {class}. Follow {instructions_file}."
+# Or: preamble_file = "prompts/preamble.md"
+default_prompt = "Read {instructions_file} and report current status."
+worktree_dir = ".."
+ephemeral_worktree_dir = "../.agent-runs"
+
+[roles.reviewer]
+preamble = "Review independently as {role} using {model}. Never rubber-stamp."
+
+[labels]
+relay = "my-project"
+```
+
+## CLI reference
+
+```text
+llm-registry [--registry <file>] [--root <dir>] regen
+llm-registry [--registry <file>] [--root <dir>] check
+llm-registry [--registry <file>] [--root <dir>] resolve <role> [--class <name>] [--mode interactive|non-interactive] [--kind openai|cli]
+llm-registry [--registry <file>] [--root <dir>] classify (--path <p>... | --text <t>)
+llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] | default-prompt | instructions-file | worktree-dir [--base <dir>] | ephemeral-worktree-dir [--base <dir>] | label <key>)
+llm-registry [--registry <file>] [--root <dir>] classes [--usable]
+```
+
+Options:
+- `--registry <file>`: path to registry TOML (default: `registry.toml`).
+- `--root <dir>`: base directory for resolving target paths (default: directory of `--registry`).
+- `--class <name>`: target data class (defaults to the first usable class).
+- `--mode interactive|non-interactive`: execution mode (`non-interactive` excludes `interactive_only_classes`).
+- `--kind openai|cli`: restrict role resolution to one provider transport kind.
+
+Exit codes:
+- `0`: success / all targets in sync.
+- `1`: `check` found stale target(s), invalid registry/config, or unresolvable role/class.
+- `2`: invalid CLI usage.
+
+## Programmatic API
+
+```ts
+import { LlmRegistry } from "@clmrb/llm-registry";
+
+const reg = LlmRegistry.fromFile("registry.toml", ".");
+// Or in memory: LlmRegistry.parse(tomlSource, { readFile })
+
+const res = reg.resolve("executor", "internal", { mode: "non-interactive" });
+const pathClass = reg.classifyPaths(["src/app.ts", ".env"]);
+const msgClass = reg.classifyText("check the API token");
+const preamble = reg.context.renderPreamble(
+  { role: res.role, model: res.model, head: res.head, provider: res.provider, class: res.klass },
+  res.role,
+);
+const worktrees = reg.context.resolveWorktreeDir(".");
+```
+
+## CI integration
+
+Add a check step to `.github/workflows/ci.yml`:
+
+```yaml
+- run: corepack enable && pnpm install --frozen-lockfile
+- run: pnpm exec llm-registry --registry registry.toml check
+```
+
+(Or with npm: `npm ci && npx llm-registry --registry registry.toml check`.)
+
+## Docs
+
+- README: https://raw.githubusercontent.com/clmrb/llm-registry/main/README.md
+- Example registry: https://raw.githubusercontent.com/clmrb/llm-registry/main/registry.example.toml
+- Formats & limits: https://raw.githubusercontent.com/clmrb/llm-registry/main/docs/formats.md
+- Install channels: https://raw.githubusercontent.com/clmrb/llm-registry/main/docs/install.md
+- CI recipe: https://raw.githubusercontent.com/clmrb/llm-registry/main/docs/ci.md
+- Changelog: https://raw.githubusercontent.com/clmrb/llm-registry/main/docs/changelog.md

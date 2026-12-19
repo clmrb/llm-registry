@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { parseRegistry, renderTarget } from "../llm-registry.ts";
 
 const FIXTURE = `
@@ -56,35 +56,55 @@ function render(regSrc: string, targetSrc: string): string {
 }
 
 test("bifrost: providers, keys by variable name and role aliases", () => {
-  const json = JSON.parse(render(FIXTURE, `
+  const json = JSON.parse(
+    render(
+      FIXTURE,
+      `
 [[target]]
 path = "out/bifrost.json"
 format = "bifrost"
 class = "public"
-`)) as Record<string, any>;
+`,
+    ),
+  ) as Record<string, any>;
   const providers = json.providers;
   assert.deepEqual(Object.keys(providers), ["self-hosted", "cloud"], "providers in registry order");
   const local = providers["self-hosted"];
   assert.equal(local.network_config.base_url, "http://10.0.2.2:9000/v1", "gateway view of the URL");
   assert.equal(local.network_config.default_request_timeout_in_seconds, 1200);
   assert.equal(local.custom_provider_config.base_provider_type, "openai");
-  assert.deepEqual(local.custom_provider_config.allowed_requests, { chat_completion: true, chat_completion_stream: true });
+  assert.deepEqual(local.custom_provider_config.allowed_requests, {
+    chat_completion: true,
+    chat_completion_stream: true,
+  });
   const key = local.keys[0];
-  assert.equal(key.value, "env.SELF_HOSTED_API_KEY", "keys name the environment variable, never the key");
+  assert.equal(
+    key.value,
+    "env.SELF_HOSTED_API_KEY",
+    "keys name the environment variable, never the key",
+  );
   // Role aliases resolve to their head model id, on the provider that backs them.
   assert.deepEqual(key.aliases, { executor: "small-model", "local-small": "small-model" });
   const cloudKey = providers.cloud.keys[0];
   assert.equal(cloudKey.value, "env.CLOUD_API_KEY");
-  assert.deepEqual(cloudKey.aliases, { reviewer: "big-cloud-model", "cloud-big": "big-cloud-model" });
+  assert.deepEqual(cloudKey.aliases, {
+    reviewer: "big-cloud-model",
+    "cloud-big": "big-cloud-model",
+  });
 });
 
 test("bifrost: class filtering, cli providers and exclusions never appear", () => {
-  const json = JSON.parse(render(FIXTURE, `
+  const json = JSON.parse(
+    render(
+      FIXTURE,
+      `
 [[target]]
 path = "out/bifrost.json"
 format = "bifrost"
 class = "internal"
-`)) as Record<string, any>;
+`,
+    ),
+  ) as Record<string, any>;
   // internal: the cloud provider does not admit it, the subscription is cli.
   assert.deepEqual(Object.keys(json.providers), ["self-hosted"]);
   const key = json.providers["self-hosted"].keys[0];
@@ -92,24 +112,36 @@ class = "internal"
 });
 
 test("bifrost: exclude_providers drops a provider and its aliases", () => {
-  const json = JSON.parse(render(FIXTURE, `
+  const json = JSON.parse(
+    render(
+      FIXTURE,
+      `
 [[target]]
 path = "out/bifrost.json"
 format = "bifrost"
 class = "public"
 exclude_providers = ["self-hosted"]
-`)) as Record<string, any>;
+`,
+    ),
+  ) as Record<string, any>;
   assert.deepEqual(Object.keys(json.providers), ["cloud"]);
   const key = json.providers.cloud.keys[0];
   assert.ok(!("executor" in key.aliases), "a role without remaining links disappears");
 });
 
 test("bifrost: unknown excluded provider fails validation", () => {
-  assert.throws(() => render(FIXTURE, `
+  assert.throws(
+    () =>
+      render(
+        FIXTURE,
+        `
 [[target]]
 path = "out/bifrost.json"
 format = "bifrost"
 class = "public"
 exclude_providers = ["ghost"]
-`), /unknown provider "ghost"/);
+`,
+      ),
+    /unknown provider "ghost"/,
+  );
 });

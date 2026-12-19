@@ -1,6 +1,6 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { test } from "node:test";
 import { ProjectContext } from "./context.ts";
 
 test("ProjectContext renders placeholders, role overrides, and labels", () => {
@@ -90,13 +90,13 @@ ephemeral_worktree_dir = "../.runs"
 
   assert.throws(() => ProjectContext.fromToml(`worktree_dir = ""`), /worktree_dir/);
   assert.throws(() => ProjectContext.fromToml(`worktree_dir = "   "`), /worktree_dir/);
-  assert.throws(
-    () => ProjectContext.fromToml(`worktree_dir = "../bad\\npath"`),
-    /worktree_dir/,
-  );
+  assert.throws(() => ProjectContext.fromToml(`worktree_dir = "../bad\\npath"`), /worktree_dir/);
   assert.throws(
     () => ProjectContext.fromToml(`ephemeral_worktree_dir = "../bad\\u0000path"`),
     /ephemeral_worktree_dir/,
   );
-  assert.throws(() => ProjectContext.fromToml(`ephemeral_worktree_dir = 42`), /ephemeral_worktree_dir/);
+  assert.throws(
+    () => ProjectContext.fromToml(`ephemeral_worktree_dir = 42`),
+    /ephemeral_worktree_dir/,
+  );
 });

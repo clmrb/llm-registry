@@ -7,7 +7,7 @@
     ".": "./src/llm-registry.ts"
   },
   "publish": {
-    "include": ["src/**/*.ts", "registry.example.toml", "README.md", "LICENSE"],
+    "include": ["src/**/*.ts", "registry.example.toml", "llms.txt", "README.md", "LICENSE"],
     "exclude": ["src/**/*.test.ts"]
   }
 }

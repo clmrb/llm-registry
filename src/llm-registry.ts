@@ -38,57 +38,66 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { dirname, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-  DataClassDef,
-  DataClassification,
-  PathRule,
-  compileGlob,
-  normalizeText,
   type ClassificationParseOptions,
+  compileGlob,
+  DataClassDef,
   type DataClassDefInit,
+  DataClassification,
+  normalizeText,
+  PathRule,
 } from "./classification.ts";
 import { ProjectContext, type ProjectContextInit, type RelativeFileReader } from "./context.ts";
 import {
-  Model,
-  Provider,
-  Role,
   type ExecutionMode,
+  Model,
   type ModelInit,
+  Provider,
   type ProviderInit,
+  Role,
   type RoleInit,
 } from "./entities.ts";
+import { render as renderAider, validate as validateAider } from "./formats/aider.ts";
+import { render as renderBifrost, validate as validateBifrost } from "./formats/bifrost.ts";
+import { render as renderCodex, validate as validateCodex } from "./formats/codex.ts";
+import { render as renderEnv, validate as validateEnv } from "./formats/env.ts";
+import { render as renderJson, validate as validateJson } from "./formats/json.ts";
+import { render as renderLitellm, validate as validateLitellm } from "./formats/litellm.ts";
+import { render as renderOpencode, validate as validateOpencode } from "./formats/opencode.ts";
+import { render as renderPi, validate as validatePi } from "./formats/pi.ts";
+import { render as renderVibe, validate as validateVibe } from "./formats/vibe.ts";
 import { parseToml } from "./toml.ts";
-import { validate as validateLitellm, render as renderLitellm } from "./formats/litellm.ts";
-import { validate as validateBifrost, render as renderBifrost } from "./formats/bifrost.ts";
-import { validate as validateOpencode, render as renderOpencode } from "./formats/opencode.ts";
-import { validate as validateCodex, render as renderCodex } from "./formats/codex.ts";
-import { validate as validateAider, render as renderAider } from "./formats/aider.ts";
-import { validate as validateEnv, render as renderEnv } from "./formats/env.ts";
-import { validate as validateJson, render as renderJson } from "./formats/json.ts";
-import { validate as validateVibe, render as renderVibe } from "./formats/vibe.ts";
-import { validate as validatePi, render as renderPi } from "./formats/pi.ts";
 
 export {
-  DataClassDef,
-  DataClassification,
-  PathRule,
-  compileGlob,
-  normalizeText,
-  ProjectContext,
-  Provider,
-  Model,
-  Role,
   type ClassificationParseOptions,
+  compileGlob,
+  DataClassDef,
   type DataClassDefInit,
-  type ProjectContextInit,
-  type RelativeFileReader,
+  DataClassification,
   type ExecutionMode,
-  type ProviderInit,
+  Model,
   type ModelInit,
+  normalizeText,
+  PathRule,
+  ProjectContext,
+  type ProjectContextInit,
+  Provider,
+  type ProviderInit,
+  type RelativeFileReader,
+  Role,
   type RoleInit,
 };
 
 /** Name of an output format a target can be generated in. */
-export type FormatName = "litellm" | "bifrost" | "opencode" | "codex" | "aider" | "env" | "json" | "vibe" | "pi";
+export type FormatName =
+  | "litellm"
+  | "bifrost"
+  | "opencode"
+  | "codex"
+  | "aider"
+  | "env"
+  | "json"
+  | "vibe"
+  | "pi";
 
 /** One generated file: where it goes, its format, the data class it serves and its format options. */
 export interface TargetSpec {
@@ -239,7 +248,9 @@ function optionalStrArray(v: unknown, where: string, errors: string[]): string[]
 }
 
 function table(v: unknown): Record<string, unknown> {
-  return v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  return v !== null && typeof v === "object" && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : {};
 }
 
 function safeRelativePath(v: unknown, where: string, errors: string[]): string | null {
@@ -326,7 +337,9 @@ export class LlmRegistry implements Registry {
     const hasInlineDataClass = raw.data_class !== undefined;
 
     if ([hasShorthand, hasClassification, hasInlineDataClass].filter(Boolean).length > 1) {
-      errors.push("classification: declare only one of data_classes, classification, or [[data_class]]");
+      errors.push(
+        "classification: declare only one of data_classes, classification, or [[data_class]]",
+      );
     } else if (typeof raw.classification === "string") {
       const rel = safeRelativePath(raw.classification, "classification", errors);
       if (rel !== null) {
@@ -339,14 +352,20 @@ export class LlmRegistry implements Registry {
           } else {
             try {
               const parsed = parseToml(content) as Record<string, unknown>;
-              classification = DataClassification.fromTable(parsed, errors, { requireBlockedDefault: true });
+              classification = DataClassification.fromTable(parsed, errors, {
+                requireBlockedDefault: true,
+              });
             } catch (e) {
               errors.push(`classification (${rel}): ${(e as Error).message}`);
             }
           }
         }
       }
-    } else if (hasClassification && typeof raw.classification === "object" && !Array.isArray(raw.classification)) {
+    } else if (
+      hasClassification &&
+      typeof raw.classification === "object" &&
+      !Array.isArray(raw.classification)
+    ) {
       classification = DataClassification.fromTable(
         raw.classification as Record<string, unknown>,
         errors,
@@ -354,7 +373,13 @@ export class LlmRegistry implements Registry {
       );
     } else if (hasInlineDataClass) {
       classification = DataClassification.fromTable(
-        { class: raw.data_class, rule: raw.rule, default: raw.default_class, default_message: raw.default_message_class, require_blocked: raw.require_blocked },
+        {
+          class: raw.data_class,
+          rule: raw.rule,
+          default: raw.default_class,
+          default_message: raw.default_message_class,
+          require_blocked: raw.require_blocked,
+        },
         errors,
         { requireBlockedDefault: true },
       );
@@ -387,7 +412,9 @@ export class LlmRegistry implements Registry {
           return false;
         }
         if (classification !== null && cls.isBlocked(c)) {
-          errors.push(`${where}.data_classes: blocked class "${c}" can never be admitted by a provider`);
+          errors.push(
+            `${where}.data_classes: blocked class "${c}" can never be admitted by a provider`,
+          );
           return false;
         }
         return true;
@@ -402,7 +429,9 @@ export class LlmRegistry implements Registry {
       if (interactiveOnly !== undefined) {
         for (const c of interactiveOnly) {
           if (!classes.includes(c)) {
-            errors.push(`${where}.interactive_only_classes: "${c}" must also be listed in data_classes`);
+            errors.push(
+              `${where}.interactive_only_classes: "${c}" must also be listed in data_classes`,
+            );
           }
         }
       }
@@ -437,13 +466,15 @@ export class LlmRegistry implements Registry {
       if (kind === "openai") {
         const parsedBaseUrl = str(p.base_url, `${where}.base_url`, errors);
         if (parsedBaseUrl !== null) {
-          if (!/^https?:\/\//.test(parsedBaseUrl)) errors.push(`${where}.base_url: http(s) URL expected`);
+          if (!/^https?:\/\//.test(parsedBaseUrl))
+            errors.push(`${where}.base_url: http(s) URL expected`);
           baseUrl = parsedBaseUrl;
         }
         if (p.gateway_base_url !== undefined) {
           const gwUrl = str(p.gateway_base_url, `${where}.gateway_base_url`, errors);
           if (gwUrl !== null) {
-            if (!/^https?:\/\//.test(gwUrl)) errors.push(`${where}.gateway_base_url: http(s) URL expected`);
+            if (!/^https?:\/\//.test(gwUrl))
+              errors.push(`${where}.gateway_base_url: http(s) URL expected`);
             gatewayBaseUrl = gwUrl;
           }
         }
@@ -479,7 +510,8 @@ export class LlmRegistry implements Registry {
       const id = str(m.id, `${where}.id`, errors);
       const capabilities = strArray(m.capabilities, `${where}.capabilities`, errors);
       const family = str(m.family, `${where}.family`, errors);
-      if (providerName === null || id === null || capabilities === null || family === null) continue;
+      if (providerName === null || id === null || capabilities === null || family === null)
+        continue;
 
       let reasoning: boolean | undefined;
       if (m.reasoning !== undefined) {
@@ -489,7 +521,11 @@ export class LlmRegistry implements Registry {
 
       let contextWindow: number | undefined;
       if (m.context_window !== undefined) {
-        if (typeof m.context_window !== "number" || !Number.isInteger(m.context_window) || m.context_window <= 0) {
+        if (
+          typeof m.context_window !== "number" ||
+          !Number.isInteger(m.context_window) ||
+          m.context_window <= 0
+        ) {
           errors.push(`${where}.context_window: positive integer expected`);
         } else {
           contextWindow = m.context_window;
@@ -538,7 +574,8 @@ export class LlmRegistry implements Registry {
       if (r.differ_from !== undefined) {
         const other = str(r.differ_from, `${where}.differ_from`, errors);
         if (other !== null) {
-          if (!(other in table(raw.roles))) errors.push(`${where}.differ_from: unknown role "${other}"`);
+          if (!(other in table(raw.roles)))
+            errors.push(`${where}.differ_from: unknown role "${other}"`);
           differFrom = other;
         }
       }
@@ -585,7 +622,11 @@ export class LlmRegistry implements Registry {
       if (raw.context === null || typeof raw.context !== "object" || Array.isArray(raw.context)) {
         errors.push("context: relative file path or [context] table expected");
       } else {
-        context = ProjectContext.fromTable(raw.context as Record<string, unknown>, options.readFile, errors);
+        context = ProjectContext.fromTable(
+          raw.context as Record<string, unknown>,
+          options.readFile,
+          errors,
+        );
       }
     }
     for (const roleName of context.rolePreambles.keys()) {
@@ -596,7 +637,14 @@ export class LlmRegistry implements Registry {
 
     // ---- 6. Generated targets ----
     const targets: TargetSpec[] = [];
-    const partialReg = new LlmRegistry({ classification: cls, context, providers, models, roles, targets });
+    const partialReg = new LlmRegistry({
+      classification: cls,
+      context,
+      providers,
+      models,
+      roles,
+      targets,
+    });
     const rawTargets = raw.target;
     if (rawTargets !== undefined && !Array.isArray(rawTargets)) {
       errors.push("target: array of tables expected");
@@ -607,14 +655,18 @@ export class LlmRegistry implements Registry {
         const path = safeRelativePath(t.path, `${where}.path`, errors);
         const format = str(t.format, `${where}.format`, errors);
         if (format !== null && !(format in FORMATS)) {
-          errors.push(`${where}.format: unknown format "${format}" (known: ${Object.keys(FORMATS).join(", ")})`);
+          errors.push(
+            `${where}.format: unknown format "${format}" (known: ${Object.keys(FORMATS).join(", ")})`,
+          );
         }
         const klass = str(t.class, `${where}.class`, errors);
         if (klass !== null && classification !== null) {
           if (!cls.has(klass)) {
             errors.push(`${where}.class: unknown class "${klass}"`);
           } else if (cls.isBlocked(klass)) {
-            errors.push(`${where}.class: blocked class "${klass}" cannot be used for a generated target`);
+            errors.push(
+              `${where}.class: blocked class "${klass}" cannot be used for a generated target`,
+            );
           }
         }
         if (path === null || format === null || klass === null) return;
@@ -638,7 +690,9 @@ export class LlmRegistry implements Registry {
   static fromFile(filePath: string, baseDir?: string): LlmRegistry {
     const resolvedFile = realpathSync(filePath);
     const root = baseDir !== undefined ? realpathSync(baseDir) : dirname(resolvedFile);
-    return LlmRegistry.parse(readFileSync(resolvedFile, "utf8"), { readFile: makeDiskReader(root) });
+    return LlmRegistry.parse(readFileSync(resolvedFile, "utf8"), {
+      readFile: makeDiskReader(root),
+    });
   }
 
   /** Chain links a gateway of class `klass` can serve (provider `kind = "openai"` admitting `klass` non-interactively). */
@@ -679,11 +733,15 @@ export class LlmRegistry implements Registry {
   resolve(role: string, klass?: string, options: ResolveOptions = {}): ResolvedRole {
     const r = this.roles[role];
     if (r === undefined) {
-      throw new Error(`unknown role "${role}" (known roles: ${Object.keys(this.roles).join(", ")})`);
+      throw new Error(
+        `unknown role "${role}" (known roles: ${Object.keys(this.roles).join(", ")})`,
+      );
     }
     const targetClass = klass ?? this.classification.usableNames[0] ?? this.classification.names[0];
     if (!this.classification.has(targetClass)) {
-      throw new Error(`unknown class "${targetClass}" (declared: ${this.classification.names.join(", ")})`);
+      throw new Error(
+        `unknown class "${targetClass}" (declared: ${this.classification.names.join(", ")})`,
+      );
     }
     if (this.classification.isBlocked(targetClass)) {
       throw new Error(`class "${targetClass}" is blocked and can never be sent to any provider`);
@@ -701,7 +759,9 @@ export class LlmRegistry implements Registry {
       const qualifier =
         (options.providerKind !== undefined ? ` with kind="${options.providerKind}"` : "") +
         (mode === "non-interactive" ? " in non-interactive mode" : "");
-      throw new Error(`roles.${role}: no link of chain ${r.chain.join(" -> ")} admits ${targetClass}${qualifier}`);
+      throw new Error(
+        `roles.${role}: no link of chain ${r.chain.join(" -> ")} admits ${targetClass}${qualifier}`,
+      );
     }
 
     const skipSet = options.skipProviders;
@@ -817,7 +877,8 @@ export function parseRegistry(src: string, options: ParseRegistryOptions = {}): 
 function providerGatewayServable(p: Provider | undefined, klass: string): boolean {
   if (p === undefined) return false;
   if (typeof p.isGatewayServable === "function") return p.isGatewayServable(klass);
-  const interactiveOnly = (p as { interactive_only_classes?: readonly string[] }).interactive_only_classes ?? [];
+  const interactiveOnly =
+    (p as { interactive_only_classes?: readonly string[] }).interactive_only_classes ?? [];
   return p.kind === "openai" && p.data_classes.includes(klass) && !interactiveOnly.includes(klass);
 }
 
@@ -957,7 +1018,10 @@ function parseResolveFlags(
     const a = args[i];
     if (a === "--class" && args[i + 1] !== undefined) {
       klass = args[++i];
-    } else if (a === "--mode" && (args[i + 1] === "interactive" || args[i + 1] === "non-interactive")) {
+    } else if (
+      a === "--mode" &&
+      (args[i + 1] === "interactive" || args[i + 1] === "non-interactive")
+    ) {
       mode = args[++i] as ExecutionMode;
     } else if (a === "--kind" && (args[i + 1] === "openai" || args[i + 1] === "cli")) {
       providerKind = args[++i] as "openai" | "cli";
@@ -1010,7 +1074,10 @@ export function main(argv: string[], registryPath: string): number {
   }
   const rest = argv.slice(i);
   const cmd = rest[0];
-  if (cmd === undefined || !["regen", "check", "resolve", "classify", "context", "classes"].includes(cmd)) {
+  if (
+    cmd === undefined ||
+    !["regen", "check", "resolve", "classify", "context", "classes"].includes(cmd)
+  ) {
     console.error(USAGE);
     return 2;
   }
@@ -1079,7 +1146,13 @@ export function main(argv: string[], registryPath: string): number {
       return 2;
     }
     const def = text !== undefined ? reg.classifyText(text) : reg.classifyPaths(paths);
-    console.log([`class=${def.name}`, `blocked=${def.blocked}`, `default=${reg.classification.defaultClass}`].join("\n"));
+    console.log(
+      [
+        `class=${def.name}`,
+        `blocked=${def.blocked}`,
+        `default=${reg.classification.defaultClass}`,
+      ].join("\n"),
+    );
     return 0;
   }
 

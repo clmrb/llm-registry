@@ -18,7 +18,11 @@ export function validate(reg: Registry, spec: TargetSpec, errors: string[]): voi
   const o = spec.options;
   if (typeof o.provider !== "string" || o.provider === "") {
     errors.push(`${spec.path}: provider: string expected (the model_providers id)`);
-  } else if (["openai", "ollama", "lmstudio", "amazon-bedrock", "amazon-bedrock-runtime", "gcp"].includes(o.provider)) {
+  } else if (
+    ["openai", "ollama", "lmstudio", "amazon-bedrock", "amazon-bedrock-runtime", "gcp"].includes(
+      o.provider,
+    )
+  ) {
     errors.push(`${spec.path}: provider: "${o.provider}" is reserved by Codex, pick another id`);
   }
   if (typeof o.base_url !== "string" || !/^https?:\/\//.test(o.base_url)) {
@@ -31,7 +35,9 @@ export function validate(reg: Registry, spec: TargetSpec, errors: string[]): voi
     if (typeof o.model !== "string") {
       errors.push(`${spec.path}: model: string expected`);
     } else if (!publishedAliases(reg, spec.klass).some(({ alias }) => alias === o.model)) {
-      errors.push(`${spec.path}: model: "${o.model}" is not an alias published for class ${spec.klass}`);
+      errors.push(
+        `${spec.path}: model: "${o.model}" is not an alias published for class ${spec.klass}`,
+      );
     }
   }
 }
@@ -39,7 +45,10 @@ export function validate(reg: Registry, spec: TargetSpec, errors: string[]): voi
 export function render(_reg: Registry, spec: TargetSpec): string {
   const o = spec.options;
   const provider = o.provider as string;
-  const lines = [`# ${GENERATED}.`, "# Provider keys stay in the environment (env_key names the variable)."];
+  const lines = [
+    `# ${GENERATED}.`,
+    "# Provider keys stay in the environment (env_key names the variable).",
+  ];
   if (typeof o.model === "string") {
     lines.push(`model = "${o.model}"`, `model_provider = "${provider}"`, "");
   }

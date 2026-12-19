@@ -1,21 +1,21 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   LlmRegistry,
+  MARK_BEGIN,
+  MARK_END,
   main,
   parseRegistry,
+  publishedAliases,
+  type Registry,
   renderTarget,
   resolveRole,
   servableLinks,
-  publishedAliases,
   syncErrors,
-  MARK_BEGIN,
-  MARK_END,
-  type Registry,
 } from "./llm-registry.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -101,15 +101,28 @@ test("class rules: a class gateway serves only links whose provider admits it", 
 test("a cli provider is never served by a gateway", () => {
   const reg = parseRegistry(FIXTURE);
   const publicAliases = publishedAliases(reg, "public").map(({ alias }) => alias);
-  assert.deepEqual(publicAliases, ["executor", "reviewer", "quick", "local-small", "local-big", "cloud-big"]);
+  assert.deepEqual(publicAliases, [
+    "executor",
+    "reviewer",
+    "quick",
+    "local-small",
+    "local-big",
+    "cloud-big",
+  ]);
   // sub-big never appears: its provider is kind = "cli".
   for (const { alias, backing } of publishedAliases(reg, "public")) {
-    assert.notEqual(reg.providers[reg.models[backing].provider].kind, "cli", `${alias} must not be cli-backed`);
+    assert.notEqual(
+      reg.providers[reg.models[backing].provider].kind,
+      "cli",
+      `${alias} must not be cli-backed`,
+    );
   }
 });
 
 test("differ_from: a shared head family is rejected, a different one is accepted", () => {
-  const sameFamily = FIXTURE + `
+  const sameFamily =
+    FIXTURE +
+    `
 [models.local-clone]
 provider = "self-hosted"
 id = "clone-model"
@@ -127,9 +140,18 @@ differ_from = "executor"
 
 test("validation: unknown class, provider, alias and role are rejected", () => {
   assert.throws(() => parseRegistry(FIXTURE.replace('"private"]', '"secret"]')), /unknown class/);
-  assert.throws(() => parseRegistry(FIXTURE.replace('provider = "cloud"', 'provider = "ghost"')), /unknown provider/);
-  assert.throws(() => parseRegistry(FIXTURE.replace('chain = ["local-big"]', 'chain = ["ghost"]')), /unknown model alias/);
-  assert.throws(() => parseRegistry(FIXTURE.replace('differ_from = "executor"', 'differ_from = "ghost"')), /unknown role/);
+  assert.throws(
+    () => parseRegistry(FIXTURE.replace('provider = "cloud"', 'provider = "ghost"')),
+    /unknown provider/,
+  );
+  assert.throws(
+    () => parseRegistry(FIXTURE.replace('chain = ["local-big"]', 'chain = ["ghost"]')),
+    /unknown model alias/,
+  );
+  assert.throws(
+    () => parseRegistry(FIXTURE.replace('differ_from = "executor"', 'differ_from = "ghost"')),
+    /unknown role/,
+  );
 });
 
 test("resolve: the head link follows the class", () => {
@@ -146,7 +168,11 @@ test("resolve: the head link follows the class", () => {
   });
   // public: the cloud link is admissible, the local head still wins as the first link.
   assert.equal(resolveRole(reg, "executor", "public").head, "local-small");
-  assert.deepEqual(resolveRole(reg, "quick", "public").admitted, ["cloud-big", "local-small", "sub-big"]);
+  assert.deepEqual(resolveRole(reg, "quick", "public").admitted, [
+    "cloud-big",
+    "local-small",
+    "sub-big",
+  ]);
 });
 
 test("resolve: no link for the class fails cleanly", () => {
@@ -166,26 +192,39 @@ function writeAll(reg: Registry, outputs: Map<string, string>): void {
 }
 
 test("check passes right after regen, fails when the registry changes without regen", () => {
-  const reg = parseRegistry(FIXTURE + '\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "private"\n');
+  const reg = parseRegistry(
+    FIXTURE + '\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "private"\n',
+  );
   const outputs = new Map<string, string>();
   writeAll(reg, outputs);
   const read = (path: string): string | null => outputs.get(path) ?? null;
   assert.deepEqual(syncErrors(reg, read), []);
   // Same store, a chain changed without regen: check fails (quick has no differ_from, so the
   // change stays valid and only the rendered target goes stale).
-  const modified = parseRegistry(FIXTURE.replace('chain = ["cloud-big", "local-small", "sub-big"]', 'chain = ["local-small"]') + '\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "private"\n');
+  const modified = parseRegistry(
+    FIXTURE.replace('chain = ["cloud-big", "local-small", "sub-big"]', 'chain = ["local-small"]') +
+      '\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "private"\n',
+  );
   const errors = syncErrors(modified, read);
   assert.ok(errors.length > 0, "check must fail after a registry change without regen");
-  assert.ok(errors.every((e) => e.includes("not in sync")), errors.join("\n"));
+  assert.ok(
+    errors.every((e) => e.includes("not in sync")),
+    errors.join("\n"),
+  );
   // Regen from the modified registry: back in sync (idempotent).
   writeAll(modified, outputs);
   assert.deepEqual(syncErrors(modified, read), []);
 });
 
 test("check: missing target and broken markers are reported", () => {
-  const reg = parseRegistry(FIXTURE + '\n[[target]]\npath = "out/missing.yaml"\nformat = "litellm"\nclass = "private"\n');
+  const reg = parseRegistry(
+    FIXTURE + '\n[[target]]\npath = "out/missing.yaml"\nformat = "litellm"\nclass = "private"\n',
+  );
   assert.ok(syncErrors(reg, () => null).every((e) => e.includes("missing")));
-  const blocky = parseRegistry(FIXTURE + '\n[[target]]\npath = "out/block.txt"\nformat = "litellm"\nclass = "private"\nblock = true\n');
+  const blocky = parseRegistry(
+    FIXTURE +
+      '\n[[target]]\npath = "out/block.txt"\nformat = "litellm"\nclass = "private"\nblock = true\n',
+  );
   const broken = new Map([["out/block.txt", "no markers here\n"]]);
   assert.ok(syncErrors(blocky, (p) => broken.get(p) ?? null).some((e) => e.includes("markers")));
 });
@@ -435,7 +474,12 @@ chain = ["small"]
     assert.equal(ephDefault.code, 0);
     assert.equal(ephDefault.out, "../.agent-runs");
 
-    const ephDefaultBase = capture([...base, "context", "ephemeral-worktree-dir", "--base=/srv/repos/app"]);
+    const ephDefaultBase = capture([
+      ...base,
+      "context",
+      "ephemeral-worktree-dir",
+      "--base=/srv/repos/app",
+    ]);
     assert.equal(ephDefaultBase.code, 0);
     assert.equal(ephDefaultBase.out, resolve("/srv/repos/app", "../.agent-runs"));
 
@@ -456,7 +500,13 @@ relay = "Pilot"
     assert.equal(wtConfigured.code, 0);
     assert.equal(wtConfigured.out, "../.worktrees");
 
-    const wtConfiguredBase = capture([...base, "context", "worktree-dir", "--base", "/srv/repos/app"]);
+    const wtConfiguredBase = capture([
+      ...base,
+      "context",
+      "worktree-dir",
+      "--base",
+      "/srv/repos/app",
+    ]);
     assert.equal(wtConfiguredBase.code, 0);
     assert.equal(wtConfiguredBase.out, resolve("/srv/repos/app", "../.worktrees"));
 

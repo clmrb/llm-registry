@@ -26,7 +26,10 @@ export function validate(reg: Registry, spec: TargetSpec, errors: string[]): voi
   if (typeof o.api_key_env !== "string" || o.api_key_env === "") {
     errors.push(`${spec.path}: api_key_env: non-empty string expected (the key variable name)`);
   }
-  if (typeof o.active_model !== "string" || !publishedAliases(reg, spec.klass).some(({ alias }) => alias === o.active_model)) {
+  if (
+    typeof o.active_model !== "string" ||
+    !publishedAliases(reg, spec.klass).some(({ alias }) => alias === o.active_model)
+  ) {
     errors.push(`${spec.path}: active_model: alias published for class ${spec.klass} expected`);
   }
 }
@@ -44,7 +47,13 @@ export function render(reg: Registry, spec: TargetSpec): string {
     `backend = "generic"`,
   ];
   for (const { alias } of published) {
-    lines.push("", "[[models]]", `name = "${alias}"`, `provider = "${o.provider}"`, `alias = "${alias}"`);
+    lines.push(
+      "",
+      "[[models]]",
+      `name = "${alias}"`,
+      `provider = "${o.provider}"`,
+      `alias = "${alias}"`,
+    );
   }
   return lines.join("\n");
 }

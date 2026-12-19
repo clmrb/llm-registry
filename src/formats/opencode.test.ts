@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { parseRegistry, renderTarget } from "../llm-registry.ts";
 
 const FIXTURE = `
@@ -42,7 +42,8 @@ function render(targetSrc: string): string {
 }
 
 test("opencode: custom provider with published aliases as modelID entries", () => {
-  const json = JSON.parse(render(`
+  const json = JSON.parse(
+    render(`
 [[target]]
 path = "out/opencode.json"
 format = "opencode"
@@ -51,7 +52,8 @@ provider = "internal-gateway"
 base_url = "http://127.0.0.1:4000/v1"
 api_key_env = "GATEWAY_KEY"
 model = "executor"
-`)) as Record<string, any>;
+`),
+  ) as Record<string, any>;
   assert.equal(json.model, "internal-gateway/executor");
   const provider = json.providers["internal-gateway"];
   assert.equal(provider.package, "@opencode/ai/providers/openai-compatible");
@@ -65,14 +67,16 @@ model = "executor"
 });
 
 test("opencode: class filtering keeps non-admitted models out", () => {
-  const json = JSON.parse(render(`
+  const json = JSON.parse(
+    render(`
 [[target]]
 path = "out/opencode.json"
 format = "opencode"
 class = "public"
 provider = "gw"
 base_url = "http://127.0.0.1:4000/v1"
-`)) as Record<string, any>;
+`),
+  ) as Record<string, any>;
   const models = json.providers.gw.models;
   assert.ok("executor" in models && "reviewer" in models && "cloud-big" in models);
   assert.equal(models.executor.modelID, "small-model");
@@ -81,7 +85,8 @@ base_url = "http://127.0.0.1:4000/v1"
 
 test("opencode: an unpublished default model is rejected at validation", () => {
   assert.throws(
-    () => render(`
+    () =>
+      render(`
 [[target]]
 path = "out/opencode.json"
 format = "opencode"

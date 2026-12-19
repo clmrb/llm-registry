@@ -16,7 +16,7 @@
  * Keys never appear: providers name their env var, LiteLLM reads os.environ/<VAR>.
  */
 import type { Provider, Registry, TargetSpec } from "../llm-registry.ts";
-import { GENERATED, gatewayUrl, servableLinks, admittedModels } from "../llm-registry.ts";
+import { admittedModels, GENERATED, gatewayUrl, servableLinks } from "../llm-registry.ts";
 
 interface LitellmOptions {
   fallbacks: boolean;
@@ -29,11 +29,27 @@ interface LitellmOptions {
 
 function options(spec: TargetSpec): LitellmOptions {
   const o = spec.options;
-  const exclude = Array.isArray(o.exclude_providers) ? (o.exclude_providers as unknown[]).filter((x): x is string => typeof x === "string") : [];
-  const router = Array.isArray(o.router) ? (o.router as unknown[]).filter((x): x is string => typeof x === "string") : [];
-  const header = Array.isArray(o.header) ? (o.header as unknown[]).filter((x): x is string => typeof x === "string") : [];
-  const masterKeyEnv = typeof o.master_key_env === "string" && o.master_key_env !== "" ? o.master_key_env : "LITELLM_MASTER_KEY";
-  return { fallbacks: o.fallbacks === true, excludeProviders: exclude, router, masterKeyEnv, header, modelInfoRefresh: o.model_info_refresh === true };
+  const exclude = Array.isArray(o.exclude_providers)
+    ? (o.exclude_providers as unknown[]).filter((x): x is string => typeof x === "string")
+    : [];
+  const router = Array.isArray(o.router)
+    ? (o.router as unknown[]).filter((x): x is string => typeof x === "string")
+    : [];
+  const header = Array.isArray(o.header)
+    ? (o.header as unknown[]).filter((x): x is string => typeof x === "string")
+    : [];
+  const masterKeyEnv =
+    typeof o.master_key_env === "string" && o.master_key_env !== ""
+      ? o.master_key_env
+      : "LITELLM_MASTER_KEY";
+  return {
+    fallbacks: o.fallbacks === true,
+    excludeProviders: exclude,
+    router,
+    masterKeyEnv,
+    header,
+    modelInfoRefresh: o.model_info_refresh === true,
+  };
 }
 
 export function validate(reg: Registry, spec: TargetSpec, errors: string[]): void {
@@ -54,13 +70,18 @@ export function validate(reg: Registry, spec: TargetSpec, errors: string[]): voi
     errors.push(`${spec.path}: model_info_refresh: boolean expected`);
   }
   for (const name of options(spec).excludeProviders) {
-    if (!(name in reg.providers)) errors.push(`${spec.path}: exclude_providers: unknown provider "${name}"`);
+    if (!(name in reg.providers))
+      errors.push(`${spec.path}: exclude_providers: unknown provider "${name}"`);
   }
 }
 
 function entry(modelName: string, reg: Registry, backing: string, provider: Provider): string[] {
   const m = reg.models[backing];
-  const lines = [`  - model_name: ${modelName}`, "    litellm_params:", `      model: ${provider.litellm_prefix}/${m.id}`];
+  const lines = [
+    `  - model_name: ${modelName}`,
+    "    litellm_params:",
+    `      model: ${provider.litellm_prefix}/${m.id}`,
+  ];
   if (provider.api_key_env === undefined) {
     // Keyless endpoint: LiteLLM still requires a value, and the gateway sees the URL the client never sees.
     lines.push(`      api_base: ${gatewayUrl(provider)}`, `      api_key: "none"`);
@@ -85,7 +106,9 @@ export function render(reg: Registry, spec: TargetSpec): string {
   for (const [name, role] of Object.entries(reg.roles)) {
     const links = servableLinks(reg, role, spec.klass).filter(served);
     if (links.length === 0) continue;
-    lines.push(`  # ${name} : chain ${role.chain.join(" -> ")} ; admitted ${spec.klass}: ${links.join(" -> ")}`);
+    lines.push(
+      `  # ${name} : chain ${role.chain.join(" -> ")} ; admitted ${spec.klass}: ${links.join(" -> ")}`,
+    );
     lines.push(...entry(name, reg, links[0], reg.providers[reg.models[links[0]].provider]));
   }
   for (const alias of admittedModels(reg, spec.klass).filter(served)) {

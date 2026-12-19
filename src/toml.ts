@@ -152,9 +152,14 @@ function isTable(v: unknown): v is Table {
 function walkPath(root: Table, keys: string[]): Table {
   let obj = root;
   for (const k of keys) {
-    if (Array.isArray(obj[k])) obj = obj[k][obj[k].length - 1] as Table;
-    else if (isTable(obj[k])) obj = obj[k] as Table;
-    else obj[k] = {}, obj = obj[k] as Table;
+    if (Array.isArray(obj[k])) {
+      obj = obj[k][obj[k].length - 1] as Table;
+    } else if (isTable(obj[k])) {
+      obj = obj[k] as Table;
+    } else {
+      obj[k] = {};
+      obj = obj[k] as Table;
+    }
   }
   return obj;
 }
@@ -177,7 +182,9 @@ export function parseToml(src: string): Table {
     const line = stripComment(rawLine);
     if (buf) {
       buf += " " + line.trim();
-      if (bracketBalance(buf) <= 0) flush();
+      if (bracketBalance(buf) <= 0) {
+        flush();
+      }
       continue;
     }
     const t = line.trim();
@@ -187,7 +194,11 @@ export function parseToml(src: string): Table {
       const keys = name.split(".");
       const parent = keys.length === 1 ? root : walkPath(root, keys.slice(0, -1));
       const last = keys[keys.length - 1];
-      const arr = (parent[last] ??= []);
+      let arr = parent[last];
+      if (arr === undefined) {
+        arr = [];
+        parent[last] = arr;
+      }
       if (!Array.isArray(arr)) throw new Error(`TOML: [[${name}]] on a non-array value`);
       const item: Table = {};
       arr.push(item);
@@ -199,7 +210,9 @@ export function parseToml(src: string): Table {
       continue;
     }
     buf = t;
-    if (bracketBalance(buf) <= 0) flush();
+    if (bracketBalance(buf) <= 0) {
+      flush();
+    }
   }
   if (buf.trim()) throw new Error(`TOML: incomplete entry at end of file: ${buf}`);
   return root;
