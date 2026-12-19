@@ -88,7 +88,7 @@ the fallbacks. [`registry.example.toml`](registry.example.toml) is the full exam
 | `env`, `json` | neutral file: URL, model, key variable name per role |
 
 Adding a format does not touch the core. Details and limits (e.g. why generated
-LiteLLM configs set `disable_model_info_refresh`): [docs/formats.md](docs/formats.md).
+LiteLLM configs set `disable_model_info_refresh`): [docs/formats.md](docs/formats.md). Releases: [changelog](docs/changelog.md).
 
 ## Develop
 
