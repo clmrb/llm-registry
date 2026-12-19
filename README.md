@@ -1,8 +1,23 @@
 # llm-registry
 
+<p align="center">
+  <a href="https://www.npmjs.com/package/@clmrb/llm-registry"><img src="https://img.shields.io/npm/v/@clmrb/llm-registry?logo=npm&label=npm" alt="npm version"></a>
+  <a href="https://jsr.io/@clmrb/llm-registry"><img src="https://jsr.io/badges/@clmrb/llm-registry" alt="JSR version"></a>
+  <a href="https://jsr.io/@clmrb/llm-registry/score"><img src="https://jsr.io/badges/@clmrb/llm-registry/score" alt="JSR score"></a>
+  <a href="https://github.com/clmrb/llm-registry/actions/workflows/ci.yml"><img src="https://github.com/clmrb/llm-registry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <img src="https://img.shields.io/node/v/@clmrb/llm-registry?logo=nodedotjs" alt="Node version">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/clmrb/llm-registry" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <img src="docs/banner.svg" alt="One registry, every gateway and agent: registry.toml generates litellm.yaml, opencode.json and 7 more formats; the check reports 10/10 in sync." width="880">
+</p>
+
 **Declare your LLM models once. Generate the config of every gateway and agent tool from it.**
 
-[![CI](https://github.com/clmrb/llm-registry/actions/workflows/ci.yml/badge.svg)](https://github.com/clmrb/llm-registry/actions/workflows/ci.yml)
+<p align="center">
+  <img src="docs/demo.svg" alt="Demo: after adding a model to the executor role in registry.toml, check reports the LiteLLM files as stale, regen rewrites every generated file, and check reports them in sync." width="960">
+</p>
 
 LiteLLM, opencode, Codex, Aider, Mistral Vibe... each wants its own list of models,
 URLs and keys. The copies drift apart. With llm-registry you edit one TOML file;
