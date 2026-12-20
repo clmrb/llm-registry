@@ -66,5 +66,5 @@ export function render(reg: Registry, spec: TargetSpec): string {
         p.timeout;
     klassProviders[providerName] = provider;
   }
-  return JSON.stringify({ providers: klassProviders }, null, 2) + "\n";
+  return `${JSON.stringify({ providers: klassProviders }, null, 2)}\n`;
 }

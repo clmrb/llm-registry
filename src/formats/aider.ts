@@ -31,5 +31,5 @@ export function render(reg: Registry, spec: TargetSpec): string {
     );
   }
   lines.push(`model: openai/${res.model}`, `openai-api-base: ${gatewayUrl(provider)}`);
-  return lines.join("\n") + "\n";
+  return `${lines.join("\n")}\n`;
 }

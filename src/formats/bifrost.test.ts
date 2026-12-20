@@ -50,7 +50,7 @@ differ_from = "executor"
 `;
 
 function render(regSrc: string, targetSrc: string): string {
-  const reg = parseRegistry(regSrc + "\n" + targetSrc);
+  const reg = parseRegistry(`${regSrc}\n${targetSrc}`);
   assert.equal(reg.targets.length, 1, "fixture must declare exactly one target");
   return renderTarget(reg, reg.targets[0]);
 }

@@ -22,5 +22,5 @@ export function render(reg: Registry, spec: TargetSpec): string {
   const lines = [`# ${GENERATED}.`];
   lines.push(`LLM_BASE_URL=${gatewayUrl(provider)}`, `LLM_MODEL=${res.model}`);
   if (provider.api_key_env !== undefined) lines.push(`LLM_API_KEY_VAR=${provider.api_key_env}`);
-  return lines.join("\n") + "\n";
+  return `${lines.join("\n")}\n`;
 }

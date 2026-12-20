@@ -55,5 +55,5 @@ export function render(_reg: Registry, spec: TargetSpec): string {
   lines.push(`[model_providers.${provider}]`, `name = "${provider}"`, `base_url = "${o.base_url}"`);
   if (typeof o.api_key_env === "string") lines.push(`env_key = "${o.api_key_env}"`);
   lines.push(`wire_api = "chat"`);
-  return lines.join("\n") + "\n";
+  return `${lines.join("\n")}\n`;
 }

@@ -21,7 +21,7 @@ chain = ["local-small"]
 `;
 
 function render(targetSrc: string): string {
-  const reg = parseRegistry(FIXTURE + "\n" + targetSrc);
+  const reg = parseRegistry(`${FIXTURE}\n${targetSrc}`);
   assert.equal(reg.targets.length, 1, "fixture must declare exactly one target");
   return renderTarget(reg, reg.targets[0]);
 }

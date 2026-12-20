@@ -89,15 +89,7 @@ export {
 
 /** Name of an output format a target can be generated in. */
 export type FormatName =
-  | "litellm"
-  | "bifrost"
-  | "opencode"
-  | "codex"
-  | "aider"
-  | "env"
-  | "json"
-  | "vibe"
-  | "pi";
+  "litellm" | "bifrost" | "opencode" | "codex" | "aider" | "env" | "json" | "vibe" | "pi";
 
 /** One generated file: where it goes, its format, the data class it serves and its format options. */
 export interface TargetSpec {
@@ -1000,7 +992,7 @@ export function spliceBlock(current: string, content: string, path: string): str
   if (begin < 0 || end < 0 || end < begin) {
     throw new Error(`${path}: llm-registry markers missing — regen cannot insert the block`);
   }
-  return current.slice(0, begin + MARK_BEGIN.length) + `\n${content}\n` + current.slice(end);
+  return `${current.slice(0, begin + MARK_BEGIN.length)}\n${content}\n${current.slice(end)}`;
 }
 
 /** First regen of a marker-block target: the file itself starts as markers plus content. */

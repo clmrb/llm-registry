@@ -126,5 +126,5 @@ export function render(reg: Registry, spec: TargetSpec): string {
   lines.push("", "litellm_settings:", "  drop_params: true", "  telemetry: false");
   lines.push("", "general_settings:", `  master_key: os.environ/${o.masterKeyEnv}`);
   if (!o.modelInfoRefresh) lines.push("  disable_model_info_refresh: true");
-  return lines.join("\n") + "\n";
+  return `${lines.join("\n")}\n`;
 }

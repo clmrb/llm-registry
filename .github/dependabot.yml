@@ -41,4 +41,4 @@ updates:
         dependency-type: development
         update-types: [minor, patch]
     commit-message:
-      prefix: "deps"
+      prefix: "chore"

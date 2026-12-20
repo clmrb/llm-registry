@@ -55,5 +55,5 @@ export function render(reg: Registry, spec: TargetSpec): string {
   }
   provider.models = models;
   config.providers = { [providerId]: provider };
-  return JSON.stringify(config, null, 2) + "\n";
+  return `${JSON.stringify(config, null, 2)}\n`;
 }

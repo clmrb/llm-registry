@@ -31,21 +31,19 @@ export function render(reg: Registry, spec: TargetSpec): string {
     name: alias,
     reasoning: reg.models[backing].reasoning === true,
   }));
-  return (
-    JSON.stringify(
-      {
-        _generated: GENERATED,
-        providers: {
-          [o.provider as string]: {
-            baseUrl: o.base_url,
-            api: "openai-completions",
-            apiKey: o.api_key_env,
-            models,
-          },
+  return `${JSON.stringify(
+    {
+      _generated: GENERATED,
+      providers: {
+        [o.provider as string]: {
+          baseUrl: o.base_url,
+          api: "openai-completions",
+          apiKey: o.api_key_env,
+          models,
         },
       },
-      null,
-      2,
-    ) + "\n"
-  );
+    },
+    null,
+    2,
+  )}\n`;
 }
