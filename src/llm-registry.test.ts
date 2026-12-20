@@ -575,7 +575,7 @@ test("a provider declares an optional harness that resolve returns", () => {
   assert.equal(viaApi.harness, undefined);
 });
 
-test("harness must be a non-empty string and only applies to cli providers", () => {
+test("harness must be a non-empty string", () => {
   assert.throws(
     () => LlmRegistry.parse(HARNESS_REG.replace('harness = "agent-cli"', 'harness = ""')),
     /providers\.sub\.harness: non-empty string expected/,
@@ -583,13 +583,6 @@ test("harness must be a non-empty string and only applies to cli providers", () 
   assert.throws(
     () => LlmRegistry.parse(HARNESS_REG.replace('harness = "agent-cli"', "harness = 3")),
     /providers\.sub\.harness: non-empty string expected/,
-  );
-  assert.throws(
-    () =>
-      LlmRegistry.parse(
-        HARNESS_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "x"'),
-      ),
-    /providers\.api\.harness: only valid for kind = "cli"/,
   );
 });
 
@@ -702,4 +695,200 @@ chain = ["a", "b"]
   assert.equal(reg.resolve("executor", "c2").head, "b");
   assert.throws(() => reg.resolve("executor", "c3"), /admits c3/);
   assert.throws(() => reg.resolve("executor", "other"), /unknown class "other"/);
+});
+
+// ---- default_harness ----
+
+test("default_harness is parsed and exposed", () => {
+  const reg = LlmRegistry.parse(`default_harness = "global-h"\n${HARNESS_REG}`);
+  assert.equal(reg.defaultHarness, "global-h");
+});
+
+test("default_harness absent yields undefined", () => {
+  const reg = LlmRegistry.parse(HARNESS_REG);
+  assert.equal(reg.defaultHarness, undefined);
+});
+
+test("default_harness rejects empty string and non-string", () => {
+  assert.throws(
+    () => LlmRegistry.parse(`default_harness = ""\n${HARNESS_REG}`),
+    /default_harness: non-empty string expected/,
+  );
+  assert.throws(
+    () => LlmRegistry.parse(`default_harness = 3\n${HARNESS_REG}`),
+    /default_harness: non-empty string expected/,
+  );
+});
+
+// ---- harness on openai providers ----
+
+test('harness = "api" is accepted on an openai provider', () => {
+  const reg = LlmRegistry.parse(
+    HARNESS_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "api"'),
+  );
+  assert.equal(reg.providers.api.harness, "api");
+});
+
+// ---- target endpoint and key_file ----
+
+const ENDPOINT_REG =
+  HARNESS_REG +
+  `
+[[target]]
+path = "gw/public.json"
+format = "json"
+role = "executor"
+class = "public"
+endpoint = "http://127.0.0.1:4100/v1"
+key_file = "~/.config/gw-public/key"
+
+[[target]]
+path = "gw/private.json"
+format = "json"
+role = "executor"
+class = "private"
+`;
+
+test("target endpoint and key_file are parsed", () => {
+  const reg = LlmRegistry.parse(ENDPOINT_REG);
+  assert.equal(reg.targets[0].endpoint, "http://127.0.0.1:4100/v1");
+  assert.equal(reg.targets[0].keyFile, "~/.config/gw-public/key");
+  assert.equal(reg.targets[1].endpoint, undefined);
+});
+
+test("target endpoint rejects non-http(s) URL", () => {
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        ENDPOINT_REG.replace('endpoint = "http://127.0.0.1:4100/v1"', 'endpoint = "ftp://x"'),
+      ),
+    /endpoint: http\(s\) URL expected/,
+  );
+});
+
+test("target key_file rejects empty string", () => {
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        ENDPOINT_REG.replace('key_file = "~/.config/gw-public/key"', 'key_file = ""'),
+      ),
+    /key_file: non-empty string expected/,
+  );
+});
+
+test("target key_file requires endpoint", () => {
+  assert.throws(
+    () => LlmRegistry.parse(ENDPOINT_REG.replace('endpoint = "http://127.0.0.1:4100/v1"\n', "")),
+    /key_file: requires endpoint/,
+  );
+});
+
+test("two endpoint targets for the same class error", () => {
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        ENDPOINT_REG +
+          `
+[[target]]
+path = "gw/dup.json"
+format = "json"
+role = "executor"
+class = "public"
+endpoint = "http://127.0.0.1:4200/v1"
+`,
+      ),
+    /endpoint: class "public" already has an endpoint \(target\[0\]\)/,
+  );
+});
+
+test("default_harness used when head provider declares none", () => {
+  const reg = LlmRegistry.parse(`default_harness = "dflt"\n${HARNESS_REG}`);
+  const res = reg.resolve("executor", "public", {
+    skipProviders: new Set(["sub"]),
+  });
+  assert.equal(res.head, "api-coder");
+  assert.equal(res.harness, "dflt");
+});
+
+test("provider harness wins over default_harness", () => {
+  const reg = LlmRegistry.parse(`default_harness = "dflt"\n${HARNESS_REG}`);
+  const res = reg.resolve("executor", "public");
+  assert.equal(res.head, "sub-coder");
+  assert.equal(res.harness, "agent-cli");
+});
+
+test('a provider harness = "api" wins over default_harness', () => {
+  const reg = LlmRegistry.parse(
+    `default_harness = "dflt"\n${HARNESS_REG.replace(
+      'api_key_env = "API_KEY"',
+      'api_key_env = "API_KEY"\nharness = "api"',
+    )}`,
+  );
+  const res = reg.resolve("executor", "public", { skipProviders: new Set(["sub"]) });
+  assert.equal(res.head, "api-coder");
+  assert.equal(res.harness, "api");
+});
+
+test("resolve sets endpoint and key_file for class with target", () => {
+  const reg = LlmRegistry.parse(
+    ENDPOINT_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "api"'),
+  );
+  const res = reg.resolve("executor", "public", {
+    skipProviders: new Set(["sub"]),
+  });
+  assert.equal(res.harness, "api");
+  assert.equal(res.endpoint, "http://127.0.0.1:4100/v1");
+  assert.equal(res.key_file, "~/.config/gw-public/key");
+});
+
+test("resolve leaves endpoint and key_file undefined for class without target", () => {
+  const reg = LlmRegistry.parse(
+    ENDPOINT_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "api"'),
+  );
+  const res = reg.resolve("executor", "private");
+  assert.equal(res.endpoint, undefined);
+  assert.equal(res.key_file, undefined);
+});
+
+test("changing the endpoint string changes resolve output", () => {
+  const reg = LlmRegistry.parse(
+    ENDPOINT_REG.replace("http://127.0.0.1:4100", "http://127.0.0.1:9999"),
+  );
+  const res = reg.resolve("executor", "public", {
+    skipProviders: new Set(["sub"]),
+  });
+  assert.equal(res.endpoint, "http://127.0.0.1:9999/v1");
+});
+
+test("CLI resolve prints endpoint and key_file when present", () => {
+  const dir = mkdtempSync(join(tmpdir(), "llm-registry-ep."));
+  try {
+    writeFileSync(join(dir, "registry.toml"), ENDPOINT_REG);
+    const run = (args: string[]): { code: number; out: string } => {
+      const out: string[] = [];
+      const log = console.log;
+      const error = console.error;
+      console.log = (...a: unknown[]) => out.push(a.join(" "));
+      console.error = () => {};
+      try {
+        const code = main(["--root", dir, ...args], join(dir, "registry.toml"));
+        return { code, out: out.join("\n") };
+      } finally {
+        console.log = log;
+        console.error = error;
+      }
+    };
+
+    const pub = run(["resolve", "executor", "--class", "public"]);
+    assert.equal(pub.code, 0);
+    assert.match(pub.out, /^harness=agent-cli$/m);
+    assert.match(pub.out, /^endpoint=http:\/\/127\.0\.0\.1:4100\/v1$/m);
+    assert.match(pub.out, /^key_file=~\/\.config\/gw-public\/key$/m);
+
+    const priv = run(["resolve", "executor", "--class", "private"]);
+    assert.equal(priv.code, 0);
+    assert.doesNotMatch(priv.out, /^endpoint=/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

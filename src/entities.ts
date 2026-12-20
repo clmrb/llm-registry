@@ -31,7 +31,7 @@ export interface ProviderInit {
   timeout?: number;
   /** Optional monthly budget cap in EUR (declarative metadata). */
   budget_eur_month?: number;
-  /** Optional name of the harness that runs this provider (`kind = "cli"` only), returned by `resolve`. */
+  /** Optional name of the harness that runs this provider, returned by `resolve`. */
   harness?: string;
 }
 
@@ -57,7 +57,7 @@ export class Provider {
   readonly timeout?: number;
   /** Optional monthly budget metadata in EUR. */
   readonly budget_eur_month?: number;
-  /** Optional name of the harness that runs this provider (`kind = "cli"` only). */
+  /** Optional name of the harness that runs this provider. */
   readonly harness?: string;
   readonly #admittedSet: ReadonlySet<string>;
   readonly #interactiveOnlySet: ReadonlySet<string>;
