@@ -700,7 +700,7 @@ chain = ["a", "b"]
 // ---- default_harness ----
 
 test("default_harness is parsed and exposed", () => {
-  const reg = LlmRegistry.parse('default_harness = "global-h"\n' + HARNESS_REG);
+  const reg = LlmRegistry.parse(`default_harness = "global-h"\n${HARNESS_REG}`);
   assert.equal(reg.defaultHarness, "global-h");
 });
 
@@ -711,11 +711,11 @@ test("default_harness absent yields undefined", () => {
 
 test("default_harness rejects empty string and non-string", () => {
   assert.throws(
-    () => LlmRegistry.parse('default_harness = ""\n' + HARNESS_REG),
+    () => LlmRegistry.parse(`default_harness = ""\n${HARNESS_REG}`),
     /default_harness: non-empty string expected/,
   );
   assert.throws(
-    () => LlmRegistry.parse("default_harness = 3\n" + HARNESS_REG),
+    () => LlmRegistry.parse(`default_harness = 3\n${HARNESS_REG}`),
     /default_harness: non-empty string expected/,
   );
 });
@@ -805,4 +805,84 @@ endpoint = "http://127.0.0.1:4200/v1/chat/completions"
       ),
     /endpoint: class "public" already has an endpoint \(target\[0\]\)/,
   );
+});
+
+test("default_harness used when head provider declares none", () => {
+  const reg = LlmRegistry.parse(`default_harness = "dflt"\n${HARNESS_REG}`);
+  const res = reg.resolve("executor", "public", {
+    skipProviders: new Set(["sub"]),
+  });
+  assert.equal(res.head, "api-coder");
+  assert.equal(res.harness, "dflt");
+});
+
+test("provider harness wins over default_harness", () => {
+  const reg = LlmRegistry.parse(`default_harness = "dflt"\n${HARNESS_REG}`);
+  const res = reg.resolve("executor", "public");
+  assert.equal(res.head, "sub-coder");
+  assert.equal(res.harness, "agent-cli");
+});
+
+test("resolve sets endpoint and key_file for class with target", () => {
+  const reg = LlmRegistry.parse(
+    ENDPOINT_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "api"'),
+  );
+  const res = reg.resolve("executor", "public", {
+    skipProviders: new Set(["sub"]),
+  });
+  assert.equal(res.harness, "api");
+  assert.equal(res.endpoint, "http://127.0.0.1:4100/v1/chat/completions");
+  assert.equal(res.key_file, "~/.config/gw-public/key");
+});
+
+test("resolve leaves endpoint and key_file undefined for class without target", () => {
+  const reg = LlmRegistry.parse(
+    ENDPOINT_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "api"'),
+  );
+  const res = reg.resolve("executor", "private");
+  assert.equal(res.endpoint, undefined);
+  assert.equal(res.key_file, undefined);
+});
+
+test("changing the endpoint string changes resolve output", () => {
+  const reg = LlmRegistry.parse(
+    ENDPOINT_REG.replace("http://127.0.0.1:4100", "http://127.0.0.1:9999"),
+  );
+  const res = reg.resolve("executor", "public", {
+    skipProviders: new Set(["sub"]),
+  });
+  assert.equal(res.endpoint, "http://127.0.0.1:9999/v1/chat/completions");
+});
+
+test("CLI resolve prints endpoint and key_file when present", () => {
+  const dir = mkdtempSync(join(tmpdir(), "llm-registry-ep."));
+  try {
+    writeFileSync(join(dir, "registry.toml"), ENDPOINT_REG);
+    const run = (args: string[]): { code: number; out: string } => {
+      const out: string[] = [];
+      const log = console.log;
+      const error = console.error;
+      console.log = (...a: unknown[]) => out.push(a.join(" "));
+      console.error = () => {};
+      try {
+        const code = main(["--root", dir, ...args], join(dir, "registry.toml"));
+        return { code, out: out.join("\n") };
+      } finally {
+        console.log = log;
+        console.error = error;
+      }
+    };
+
+    const pub = run(["resolve", "executor", "--class", "public"]);
+    assert.equal(pub.code, 0);
+    assert.match(pub.out, /^harness=agent-cli$/m);
+    assert.match(pub.out, /^endpoint=http:\/\/127\.0\.0\.1:4100\/v1\/chat\/completions$/m);
+    assert.match(pub.out, /^key_file=~\/\.config\/gw-public\/key$/m);
+
+    const priv = run(["resolve", "executor", "--class", "private"]);
+    assert.equal(priv.code, 0);
+    assert.doesNotMatch(priv.out, /^endpoint=/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
