@@ -27,9 +27,9 @@
  * Usage:
  *   llm-registry [--registry <file>] [--root <dir>] regen
  *   llm-registry [--registry <file>] [--root <dir>] check
- *   llm-registry [--registry <file>] [--root <dir>] resolve <role> [--class <name>] [--mode interactive|non-interactive] [--kind openai|cli]
+ *   llm-registry [--registry <file>] [--root <dir>] resolve <role> [--class <name>] [--mode interactive|non-interactive] [--kind openai|cli] [--skip-provider <name>[,<name>]]
  *   llm-registry [--registry <file>] [--root <dir>] classify (--path <p>... | --text <t>)
- *   llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] | default-prompt | instructions-file | worktree-dir [--base <dir>] | ephemeral-worktree-dir [--base <dir>] | label <key>)
+ *   llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] [--skip-provider ...] | default-prompt | instructions-file | worktree-dir [--base <dir>] | ephemeral-worktree-dir [--base <dir>] | label <key>)
  *   llm-registry [--registry <file>] [--root <dir>] classes [--usable]
  *
  * Never edit a generated target: change the registry, then regen.
@@ -1005,9 +1005,9 @@ export function bootstrapBlock(content: string): string {
 const USAGE = `Usage:
   llm-registry [--registry <file>] [--root <dir>] regen
   llm-registry [--registry <file>] [--root <dir>] check
-  llm-registry [--registry <file>] [--root <dir>] resolve <role> [--class <name>] [--mode interactive|non-interactive] [--kind openai|cli]
+  llm-registry [--registry <file>] [--root <dir>] resolve <role> [--class <name>] [--mode interactive|non-interactive] [--kind openai|cli] [--skip-provider <name>[,<name>]]
   llm-registry [--registry <file>] [--root <dir>] classify (--path <p>... | --text <t>)
-  llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] | default-prompt | instructions-file | worktree-dir [--base <dir>] | ephemeral-worktree-dir [--base <dir>] | label <key>)
+  llm-registry [--registry <file>] [--root <dir>] context (preamble <role> [--class <name>] [--mode ...] [--kind ...] [--skip-provider ...] | default-prompt | instructions-file | worktree-dir [--base <dir>] | ephemeral-worktree-dir [--base <dir>] | label <key>)
   llm-registry [--registry <file>] [--root <dir>] classes [--usable]`;
 
 function parseBaseFlag(args: string[]): { base?: string } | null {

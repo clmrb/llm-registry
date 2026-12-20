@@ -655,3 +655,17 @@ test("CLI resolve accepts --skip-provider (repeated or comma-separated) and prin
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("usage text documents --skip-provider for resolve and context preamble", () => {
+  const err: string[] = [];
+  const error = console.error;
+  console.error = (...a: unknown[]) => err.push(a.join(" "));
+  try {
+    assert.equal(main([], "unused.toml"), 2);
+  } finally {
+    console.error = error;
+  }
+  const usage = err.join("\n");
+  assert.match(usage, /resolve <role>.*\[--skip-provider <name>\[,<name>\]\]/);
+  assert.match(usage, /preamble <role>.*\[--skip-provider \.\.\.\]/);
+});
