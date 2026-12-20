@@ -67,6 +67,7 @@ timeout = 1200                          # optional: positive seconds
 
 [providers.subscription]
 kind = "cli"                            # never served by gateways; resolve-only
+# harness = "my-agent-cli"               # optional: name of the tool that runs this provider, returned by resolve
 data_classes = ["public", "internal"]
 
 [models.small]
@@ -180,6 +181,7 @@ Options:
 - `--root <dir>`: base directory for resolving target paths (default: directory of `--registry`).
 - `--class <name>`: target data class (defaults to the first usable class).
 - `--mode interactive|non-interactive`: execution mode (`non-interactive` excludes `interactive_only_classes`).
+- `--skip-provider NAME[,NAME]` (repeatable): skip providers whose quota is known to be exhausted or low; the skipped links are printed as `skipped=`. An unknown provider name is an error, and skipping every admissible link fails. Quota state itself is yours to track: the registry only applies the skip list you pass.
 - `--kind openai|cli`: restrict role resolution to one provider transport kind.
 
 Exit codes:

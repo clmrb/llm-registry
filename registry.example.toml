@@ -28,6 +28,7 @@ data_classes = ["public", "internal"] # never "private": this provider stores re
 
 [providers.subscription]
 kind = "cli"                          # reached through the harness subscription, never a gateway
+harness = "subscription-cli"          # optional: name of the tool that runs it, returned by resolve
 data_classes = ["public", "internal"]  # the subscription covers these classes for direct runs
 
 # Models: provider, provider-side id, capabilities, family.
