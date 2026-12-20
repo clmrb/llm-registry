@@ -1,6 +1,6 @@
 {
   "name": "@clmrb/llm-registry",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Single registry of LLM providers, models and roles that generates and verifies gateway and agent-harness configs",
   "license": "MIT",
   "type": "module",
