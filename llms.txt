@@ -45,7 +45,7 @@ Follow these steps when asked to set up `@clmrb/llm-registry` in a repository:
 ### 1. `registry.toml`
 
 Declare **only one** of:
-- `data_classes = ["public", "internal", "private"]` (ordered least → most sensitive), OR
+- `data_classes = ["public", "internal", "private"]` (ordered least → most sensitive; the names and their number are yours, e.g. `["c0", "c1", "c2", "c3"]`: nothing is hardcoded, but every `data_classes`, `[[target]]` `class` and `--class` must use a declared name, and `--class` defaults to the first usable one), OR
 - `classification = "classification.toml"` (relative path to a classification file), OR
 - inline `[classification]` table / `[[data_class]]` tables.
 

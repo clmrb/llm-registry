@@ -4,7 +4,9 @@
 # targets. Providers name the environment variable that holds their key — the
 # value never lives here. Edit this file, then run: llm-registry regen
 
-# Ordered data classes, from least to most sensitive. A gateway of class N
+# Ordered data classes, from least to most sensitive. The names and their
+# number are yours (for example ["c0", "c1", "c2", "c3"]); the order is what counts.
+# A gateway of class N
 # only serves models whose provider admits N.
 data_classes = ["public", "internal", "private"]
 
