@@ -669,3 +669,37 @@ test("usage text documents --skip-provider for resolve and context preamble", ()
   assert.match(usage, /resolve <role>.*\[--skip-provider <name>\[,<name>\]\]/);
   assert.match(usage, /preamble <role>.*\[--skip-provider \.\.\.\]/);
 });
+
+test("data class names are free: a c0..c3 scale resolves, lists and rejects undeclared names", () => {
+  const reg = parseRegistry(`
+data_classes = ["c0", "c1", "c2", "c3"]
+
+[providers.sub]
+kind = "cli"
+data_classes = ["c0", "c1"]
+
+[providers.gw]
+kind = "openai"
+base_url = "http://llm.example.test/v1"
+data_classes = ["c0", "c1", "c2"]
+
+[models.a]
+provider = "sub"
+id = "a-1"
+capabilities = ["chat"]
+family = "f"
+
+[models.b]
+provider = "gw"
+id = "b-1"
+capabilities = ["chat"]
+family = "g"
+
+[roles.executor]
+chain = ["a", "b"]
+`);
+  assert.equal(reg.resolve("executor", "c0").head, "a");
+  assert.equal(reg.resolve("executor", "c2").head, "b");
+  assert.throws(() => reg.resolve("executor", "c3"), /admits c3/);
+  assert.throws(() => reg.resolve("executor", "other"), /unknown class "other"/);
+});

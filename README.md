@@ -32,7 +32,8 @@ fails in CI when one is stale.
   for the role, never for the model behind it; `differ_from` keeps reviewers
   independent from executors.
 - **Configurable data classification** (`public` < `internal` < `private` <
-  `secret`, or your own scale): inline or in a dedicated `classification.toml`
+  `secret`, or any names and any number of levels, such as `c0` to `c3`: the
+  names are free strings and their order is the sensitivity order): inline or in a dedicated `classification.toml`
   with mandatory blocked classes, path glob rules and text/keyword matching
   (`classify` command).
 - **Model metadata & warnings**: declare `context_window`, `warnings`,
