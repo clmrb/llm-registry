@@ -103,6 +103,10 @@ export interface TargetSpec {
   block: boolean;
   /** Format-specific options, validated by the format. */
   options: Record<string, unknown>;
+  /** HTTP(S) endpoint URL for gateway targets. */
+  endpoint?: string;
+  /** Path to a key file (never the key itself). */
+  keyFile?: string;
 }
 
 /** One alias published by a gateway of a given class, with the backing model alias. */
@@ -288,6 +292,8 @@ export class LlmRegistry implements Registry {
   readonly roles: Record<string, Role>;
   /** Generated targets declared in the registry. */
   readonly targets: TargetSpec[];
+  /** Default harness applied when a provider does not declare its own. */
+  readonly defaultHarness?: string;
   /** Map view of providers. */
   readonly providerMap: ReadonlyMap<string, Provider>;
   /** Map view of models. */
@@ -303,6 +309,7 @@ export class LlmRegistry implements Registry {
     models: Record<string, Model>;
     roles: Record<string, Role>;
     targets: TargetSpec[];
+    defaultHarness?: string;
   }) {
     this.classification = init.classification;
     this.context = init.context ?? ProjectContext.empty();
@@ -311,6 +318,7 @@ export class LlmRegistry implements Registry {
     this.models = init.models;
     this.roles = init.roles;
     this.targets = init.targets;
+    this.defaultHarness = init.defaultHarness;
     this.providerMap = new Map(Object.entries(init.providers));
     this.modelMap = new Map(Object.entries(init.models));
     this.roleMap = new Map(Object.entries(init.roles));
@@ -482,8 +490,6 @@ export class LlmRegistry implements Registry {
       if (p.harness !== undefined) {
         if (typeof p.harness !== "string" || p.harness.trim() === "") {
           errors.push(`${where}.harness: non-empty string expected`);
-        } else if (kind !== "cli") {
-          errors.push(`${where}.harness: only valid for kind = "cli"`);
         } else {
           harness = p.harness;
         }
@@ -641,6 +647,16 @@ export class LlmRegistry implements Registry {
       }
     }
 
+    // ---- 5b. Default harness ----
+    let defaultHarness: string | undefined;
+    if (raw.default_harness !== undefined) {
+      if (typeof raw.default_harness !== "string" || raw.default_harness.trim() === "") {
+        errors.push("default_harness: non-empty string expected");
+      } else {
+        defaultHarness = raw.default_harness;
+      }
+    }
+
     // ---- 6. Generated targets ----
     const targets: TargetSpec[] = [];
     const partialReg = new LlmRegistry({
@@ -650,6 +666,7 @@ export class LlmRegistry implements Registry {
       models,
       roles,
       targets,
+      defaultHarness,
     });
     const rawTargets = raw.target;
     if (rawTargets !== undefined && !Array.isArray(rawTargets)) {
@@ -675,6 +692,34 @@ export class LlmRegistry implements Registry {
             );
           }
         }
+        let endpoint: string | undefined;
+        if (t.endpoint !== undefined) {
+          const ep = str(t.endpoint, `${where}.endpoint`, errors);
+          if (ep !== null && !/^https?:\/\//.test(ep)) {
+            errors.push(`${where}.endpoint: http(s) URL expected`);
+          } else if (ep !== null) {
+            const dup = targets.find((x) => x.klass === klass && x.endpoint !== undefined);
+            if (dup !== undefined) {
+              const j = targets.indexOf(dup);
+              errors.push(
+                `${where}.endpoint: class "${klass}" already has an endpoint (target[${j}])`,
+              );
+            } else {
+              endpoint = ep;
+            }
+          }
+        }
+        let keyFile: string | undefined;
+        if (t.key_file !== undefined) {
+          const kf = typeof t.key_file === "string" && t.key_file.trim() !== "" ? t.key_file : null;
+          if (kf === null) {
+            errors.push(`${where}.key_file: non-empty string expected`);
+          } else if (t.endpoint === undefined) {
+            errors.push(`${where}.key_file: requires endpoint`);
+          } else if (kf !== null) {
+            keyFile = kf;
+          }
+        }
         if (path === null || format === null || klass === null) return;
         const spec: TargetSpec = {
           path,
@@ -683,6 +728,8 @@ export class LlmRegistry implements Registry {
           block: t.block === true,
           options: t,
         };
+        if (endpoint !== undefined) spec.endpoint = endpoint;
+        if (keyFile !== undefined) spec.keyFile = keyFile;
         targets.push(spec);
         if (format in FORMATS) FORMATS[format as FormatName].validate(partialReg, spec, errors);
       });

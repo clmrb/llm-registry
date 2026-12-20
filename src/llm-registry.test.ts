@@ -575,7 +575,7 @@ test("a provider declares an optional harness that resolve returns", () => {
   assert.equal(viaApi.harness, undefined);
 });
 
-test("harness must be a non-empty string and only applies to cli providers", () => {
+test("harness must be a non-empty string", () => {
   assert.throws(
     () => LlmRegistry.parse(HARNESS_REG.replace('harness = "agent-cli"', 'harness = ""')),
     /providers\.sub\.harness: non-empty string expected/,
@@ -583,13 +583,6 @@ test("harness must be a non-empty string and only applies to cli providers", () 
   assert.throws(
     () => LlmRegistry.parse(HARNESS_REG.replace('harness = "agent-cli"', "harness = 3")),
     /providers\.sub\.harness: non-empty string expected/,
-  );
-  assert.throws(
-    () =>
-      LlmRegistry.parse(
-        HARNESS_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "x"'),
-      ),
-    /providers\.api\.harness: only valid for kind = "cli"/,
   );
 });
 
@@ -702,4 +695,114 @@ chain = ["a", "b"]
   assert.equal(reg.resolve("executor", "c2").head, "b");
   assert.throws(() => reg.resolve("executor", "c3"), /admits c3/);
   assert.throws(() => reg.resolve("executor", "other"), /unknown class "other"/);
+});
+
+// ---- default_harness ----
+
+test("default_harness is parsed and exposed", () => {
+  const reg = LlmRegistry.parse('default_harness = "global-h"\n' + HARNESS_REG);
+  assert.equal(reg.defaultHarness, "global-h");
+});
+
+test("default_harness absent yields undefined", () => {
+  const reg = LlmRegistry.parse(HARNESS_REG);
+  assert.equal(reg.defaultHarness, undefined);
+});
+
+test("default_harness rejects empty string and non-string", () => {
+  assert.throws(
+    () => LlmRegistry.parse('default_harness = ""\n' + HARNESS_REG),
+    /default_harness: non-empty string expected/,
+  );
+  assert.throws(
+    () => LlmRegistry.parse("default_harness = 3\n" + HARNESS_REG),
+    /default_harness: non-empty string expected/,
+  );
+});
+
+// ---- harness on openai providers ----
+
+test('harness = "api" is accepted on an openai provider', () => {
+  const reg = LlmRegistry.parse(
+    HARNESS_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "api"'),
+  );
+  assert.equal(reg.providers.api.harness, "api");
+});
+
+// ---- target endpoint and key_file ----
+
+const ENDPOINT_REG =
+  HARNESS_REG +
+  `
+[[target]]
+path = "gw/public.json"
+format = "json"
+role = "executor"
+class = "public"
+endpoint = "http://127.0.0.1:4100/v1/chat/completions"
+key_file = "~/.config/gw-public/key"
+
+[[target]]
+path = "gw/private.json"
+format = "json"
+role = "executor"
+class = "private"
+`;
+
+test("target endpoint and key_file are parsed", () => {
+  const reg = LlmRegistry.parse(ENDPOINT_REG);
+  assert.equal(reg.targets[0].endpoint, "http://127.0.0.1:4100/v1/chat/completions");
+  assert.equal(reg.targets[0].keyFile, "~/.config/gw-public/key");
+  assert.equal(reg.targets[1].endpoint, undefined);
+});
+
+test("target endpoint rejects non-http(s) URL", () => {
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        ENDPOINT_REG.replace(
+          'endpoint = "http://127.0.0.1:4100/v1/chat/completions"',
+          'endpoint = "ftp://x"',
+        ),
+      ),
+    /endpoint: http\(s\) URL expected/,
+  );
+});
+
+test("target key_file rejects empty string", () => {
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        ENDPOINT_REG.replace('key_file = "~/.config/gw-public/key"', 'key_file = ""'),
+      ),
+    /key_file: non-empty string expected/,
+  );
+});
+
+test("target key_file requires endpoint", () => {
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        ENDPOINT_REG.replace('endpoint = "http://127.0.0.1:4100/v1/chat/completions"\n', ""),
+      ),
+    /key_file: requires endpoint/,
+  );
+});
+
+test("two endpoint targets for the same class error", () => {
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        ENDPOINT_REG +
+          `
+[[target]]
+path = "gw/dup.json"
+format = "json"
+role = "executor"
+class = "public"
+endpoint = "http://127.0.0.1:4200/v1/chat/completions"
+`,
+      ),
+    /endpoint: class "public" already has an endpoint \(target\[0\]\)/,
+  );
 });
