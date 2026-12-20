@@ -212,6 +212,8 @@ export interface ResolvedRole {
   thinking?: string;
   /** Optional harness note declared on the head model. */
   harness_notes?: string;
+  /** Harness declared by the head link's provider, when present. */
+  harness?: string;
 }
 
 /** File I/O callbacks used by {@link LlmRegistry.regen}. */
@@ -484,6 +486,17 @@ export class LlmRegistry implements Registry {
         }
       }
 
+      let harness: string | undefined;
+      if (p.harness !== undefined) {
+        if (typeof p.harness !== "string" || p.harness.trim() === "") {
+          errors.push(`${where}.harness: non-empty string expected`);
+        } else if (kind !== "cli") {
+          errors.push(`${where}.harness: only valid for kind = "cli"`);
+        } else {
+          harness = p.harness;
+        }
+      }
+
       providers[name] = new Provider({
         name,
         kind,
@@ -495,6 +508,7 @@ export class LlmRegistry implements Registry {
         interactive_only_classes: interactiveOnly,
         timeout,
         budget_eur_month: budgetEurMonth,
+        harness,
       });
     }
 
@@ -765,6 +779,15 @@ export class LlmRegistry implements Registry {
     }
 
     const skipSet = options.skipProviders;
+    if (skipSet !== undefined) {
+      for (const name of skipSet) {
+        if (this.providers[name] === undefined) {
+          throw new Error(
+            `unknown provider "${name}" in skipProviders (known: ${Object.keys(this.providers).join(", ")})`,
+          );
+        }
+      }
+    }
     const skipped = skipSet
       ? admitted.filter((alias) => skipSet.has(this.models[alias].provider))
       : [];
@@ -791,6 +814,7 @@ export class LlmRegistry implements Registry {
       admitted,
     };
     if (skipped.length > 0) resolved.skipped = skipped;
+    if (provider.harness !== undefined) resolved.harness = provider.harness;
     if (headModel.context_window !== undefined) resolved.context_window = headModel.context_window;
     if (headModel.warnings.length > 0) resolved.warnings = [...headModel.warnings];
     if (headModel.thinking !== undefined) resolved.thinking = headModel.thinking;
@@ -1009,11 +1033,25 @@ function parseBaseFlag(args: string[]): { base?: string } | null {
 function parseResolveFlags(
   args: string[],
   defaultClass: string,
-): { role: string; klass: string; mode: ExecutionMode; providerKind?: "openai" | "cli" } | null {
+): {
+  role: string;
+  klass: string;
+  mode: ExecutionMode;
+  providerKind?: "openai" | "cli";
+  skipProviders?: Set<string>;
+} | null {
   let role = "";
   let klass = defaultClass;
   let mode: ExecutionMode = "interactive";
   let providerKind: "openai" | "cli" | undefined;
+  let skipProviders: Set<string> | undefined;
+  const addSkips = (value: string): boolean => {
+    const names = value.split(",").map((n) => n.trim());
+    if (names.some((n) => n === "")) return false;
+    skipProviders ??= new Set();
+    for (const n of names) skipProviders.add(n);
+    return true;
+  };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--class" && args[i + 1] !== undefined) {
@@ -1025,11 +1063,18 @@ function parseResolveFlags(
       mode = args[++i] as ExecutionMode;
     } else if (a === "--kind" && (args[i + 1] === "openai" || args[i + 1] === "cli")) {
       providerKind = args[++i] as "openai" | "cli";
+    } else if (
+      a === "--skip-provider" &&
+      args[i + 1] !== undefined &&
+      !args[i + 1].startsWith("--")
+    ) {
+      if (!addSkips(args[++i])) return null;
     } else if (a.includes("=")) {
       const [k, v] = a.split("=", 2);
       if (k === "--class" && v !== "") klass = v;
       else if (k === "--mode" && (v === "interactive" || v === "non-interactive")) mode = v;
       else if (k === "--kind" && (v === "openai" || v === "cli")) providerKind = v;
+      else if (k === "--skip-provider" && addSkips(v)) continue;
       else return null;
     } else if (role === "" && !a.startsWith("--")) {
       role = a;
@@ -1038,7 +1083,7 @@ function parseResolveFlags(
     }
   }
   if (role === "") return null;
-  return { role, klass, mode, providerKind };
+  return { role, klass, mode, providerKind, skipProviders };
 }
 
 /**
@@ -1105,6 +1150,7 @@ export function main(argv: string[], registryPath: string): number {
       const res = reg.resolve(parsed.role, parsed.klass, {
         mode: parsed.mode,
         providerKind: parsed.providerKind,
+        skipProviders: parsed.skipProviders,
       });
       const lines = [
         `role=${res.role}`,
@@ -1116,6 +1162,8 @@ export function main(argv: string[], registryPath: string): number {
         `chain=${res.chain.join(",")}`,
         `admitted=${res.admitted.join(",")}`,
       ];
+      if (res.skipped !== undefined) lines.push(`skipped=${res.skipped.join(",")}`);
+      if (res.harness !== undefined) lines.push(`harness=${res.harness}`);
       if (res.context_window !== undefined) lines.push(`context_window=${res.context_window}`);
       if (res.thinking !== undefined) lines.push(`thinking=${res.thinking}`);
       if (res.harness_notes !== undefined) lines.push(`harness_notes=${res.harness_notes}`);
@@ -1206,6 +1254,7 @@ export function main(argv: string[], registryPath: string): number {
         const res = reg.resolve(parsed.role, parsed.klass, {
           mode: parsed.mode,
           providerKind: parsed.providerKind,
+          skipProviders: parsed.skipProviders,
         });
         const rendered = reg.context.renderPreamble(
           {

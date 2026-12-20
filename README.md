@@ -111,7 +111,7 @@ all nine formats.
 | --- | --- |
 | `regen` | Write every declared target file (or rewrite only the marked block when `block = true`). |
 | `check` | Verify every target matches the registry; exit `1` when one is stale. |
-| `resolve <role> [--class <name>] [--mode interactive\|non-interactive] [--kind openai\|cli]` | Print the resolved head model, provider, admitted fallback chain and model metadata/warnings for a role. |
+| `resolve <role> [--class <name>] [--mode interactive\|non-interactive] [--kind openai\|cli] [--skip-provider <name>[,<name>]]` | Print the resolved head model, provider, harness (when the provider declares one), admitted fallback chain, skipped links and model metadata/warnings for a role. `--skip-provider` (repeatable) drops providers you know are out of quota; unknown names fail. |
 | `classify (--path <p>… \| --text <t>)` | Classify file paths or text against the declared data classification policy. |
 | `context <subcommand>` | Query project delegation context (`preamble`, `default-prompt`, `instructions-file`, `worktree-dir`, `ephemeral-worktree-dir`, `label`). |
 | `classes [--usable]` | List declared data classes (or only non-blocked classes with `--usable`). |

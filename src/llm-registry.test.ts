@@ -530,3 +530,128 @@ relay = "Pilot"
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ---- provider harness and --skip-provider ----
+
+const HARNESS_REG = `
+data_classes = ["public", "private"]
+
+[providers.sub]
+kind = "cli"
+harness = "agent-cli"
+data_classes = ["public", "private"]
+interactive_only_classes = ["private"]
+
+[providers.api]
+kind = "openai"
+base_url = "http://llm.example.test/v1"
+api_key_env = "API_KEY"
+data_classes = ["public"]
+
+[models.sub-coder]
+provider = "sub"
+id = "sub-coder-1"
+capabilities = ["code-agent"]
+family = "a"
+
+[models.api-coder]
+provider = "api"
+id = "api-coder-1"
+capabilities = ["code-agent"]
+family = "b"
+
+[roles.executor]
+chain = ["sub-coder", "api-coder"]
+`;
+
+test("a provider declares an optional harness that resolve returns", () => {
+  const reg = LlmRegistry.parse(HARNESS_REG);
+  assert.equal(reg.providers.sub.harness, "agent-cli");
+  assert.equal(reg.providers.api.harness, undefined);
+  assert.equal(reg.resolve("executor", "public").harness, "agent-cli");
+  // Head moved to a provider without harness: the field is absent.
+  const viaApi = reg.resolve("executor", "public", { skipProviders: new Set(["sub"]) });
+  assert.equal(viaApi.head, "api-coder");
+  assert.equal(viaApi.harness, undefined);
+});
+
+test("harness must be a non-empty string and only applies to cli providers", () => {
+  assert.throws(
+    () => LlmRegistry.parse(HARNESS_REG.replace('harness = "agent-cli"', 'harness = ""')),
+    /providers\.sub\.harness: non-empty string expected/,
+  );
+  assert.throws(
+    () => LlmRegistry.parse(HARNESS_REG.replace('harness = "agent-cli"', "harness = 3")),
+    /providers\.sub\.harness: non-empty string expected/,
+  );
+  assert.throws(
+    () =>
+      LlmRegistry.parse(
+        HARNESS_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "x"'),
+      ),
+    /providers\.api\.harness: only valid for kind = "cli"/,
+  );
+});
+
+test("resolve rejects a skipped provider the registry does not declare", () => {
+  const reg = LlmRegistry.parse(HARNESS_REG);
+  assert.throws(
+    () => reg.resolve("executor", "public", { skipProviders: new Set(["typo"]) }),
+    /unknown provider "typo"/,
+  );
+});
+
+test("CLI resolve accepts --skip-provider (repeated or comma-separated) and prints skipped and harness", () => {
+  const dir = mkdtempSync(join(tmpdir(), "llm-registry-skip."));
+  try {
+    writeFileSync(join(dir, "registry.toml"), HARNESS_REG);
+    const run = (args: string[]): { code: number; out: string; err: string } => {
+      const out: string[] = [];
+      const err: string[] = [];
+      const log = console.log;
+      const error = console.error;
+      console.log = (...a: unknown[]) => out.push(a.join(" "));
+      console.error = (...a: unknown[]) => err.push(a.join(" "));
+      try {
+        const code = main(["--root", dir, ...args], join(dir, "registry.toml"));
+        return { code, out: out.join("\n"), err: err.join("\n") };
+      } finally {
+        console.log = log;
+        console.error = error;
+      }
+    };
+
+    const plain = run(["resolve", "executor", "--class", "public"]);
+    assert.equal(plain.code, 0);
+    assert.match(plain.out, /^head=sub-coder$/m);
+    assert.match(plain.out, /^harness=agent-cli$/m);
+    assert.doesNotMatch(plain.out, /^skipped=/m);
+
+    for (const flags of [
+      ["--skip-provider", "sub"],
+      ["--skip-provider=sub"],
+      ["--skip-provider", "sub,sub"],
+    ]) {
+      const skip = run(["resolve", "executor", "--class", "public", ...flags]);
+      assert.equal(skip.code, 0, skip.err);
+      assert.match(skip.out, /^head=api-coder$/m);
+      assert.match(skip.out, /^skipped=sub-coder$/m);
+      assert.doesNotMatch(skip.out, /^harness=/m);
+    }
+
+    // Every admissible link skipped: failure, no silent fallback.
+    const all = run(["resolve", "executor", "--class", "public", "--skip-provider", "sub,api"]);
+    assert.equal(all.code, 1);
+    assert.match(all.err, /every admissible link/);
+
+    // A typo in the provider name is an error, never a silent no-op.
+    const typo = run(["resolve", "executor", "--class", "public", "--skip-provider", "sbu"]);
+    assert.equal(typo.code, 1);
+    assert.match(typo.err, /unknown provider "sbu"/);
+
+    // Missing value: usage error.
+    assert.equal(run(["resolve", "executor", "--skip-provider"]).code, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

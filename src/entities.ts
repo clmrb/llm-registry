@@ -31,6 +31,8 @@ export interface ProviderInit {
   timeout?: number;
   /** Optional monthly budget cap in EUR (declarative metadata). */
   budget_eur_month?: number;
+  /** Optional name of the harness that runs this provider (`kind = "cli"` only), returned by `resolve`. */
+  harness?: string;
 }
 
 /** A model provider: an OpenAI-compatible endpoint, or a CLI subscription reached through its own tool. */
@@ -55,6 +57,8 @@ export class Provider {
   readonly timeout?: number;
   /** Optional monthly budget metadata in EUR. */
   readonly budget_eur_month?: number;
+  /** Optional name of the harness that runs this provider (`kind = "cli"` only). */
+  readonly harness?: string;
   readonly #admittedSet: ReadonlySet<string>;
   readonly #interactiveOnlySet: ReadonlySet<string>;
 
@@ -70,6 +74,7 @@ export class Provider {
     this.interactive_only_classes = Object.freeze([...(init.interactive_only_classes ?? [])]);
     this.timeout = init.timeout;
     this.budget_eur_month = init.budget_eur_month;
+    this.harness = init.harness;
     this.#admittedSet = new Set(this.data_classes);
     this.#interactiveOnlySet = new Set(this.interactive_only_classes);
   }
