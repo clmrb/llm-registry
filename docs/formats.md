@@ -17,6 +17,10 @@
 - `differ_from` rejects two roles whose head models come from the same family, so a reviewer is not a clone of the executor.
 - A gateway of class N only includes models whose provider admits N.
 - No secret enters a generated file. Each format translates the variable name the way its tool expects (`os.environ/MY_KEY`, `env.MY_KEY`, `env_key = "MY_KEY"`).
+- A `[[target]]` may declare `endpoint` (http(s) URL where the generated gateway
+  listens) and `key_file` (path of the file holding the gateway key, never the
+  key itself; requires `endpoint`). At most one target per class may declare
+  `endpoint`; `check` fails otherwise.
 
 ## LiteLLM model info refresh is off by default
 

@@ -53,6 +53,7 @@ Declare **only one** of:
 data_classes = ["public", "internal", "private"]
 # Or: classification = "classification.toml"
 # Optional: context = "context.toml" (or inline [context] table)
+# Optional: default_harness = "my-cli"  # fallback harness when provider declares none
 
 [providers.self-hosted]
 kind = "openai"                         # required: "openai" or "cli"
@@ -67,7 +68,7 @@ timeout = 1200                          # optional: positive seconds
 
 [providers.subscription]
 kind = "cli"                            # never served by gateways; resolve-only
-# harness = "my-agent-cli"               # optional: name of the tool that runs this provider, returned by resolve
+# harness = "my-agent-cli"               # optional: tool name or "api" (direct API call); any kind
 data_classes = ["public", "internal"]
 
 [models.small]
@@ -93,6 +94,10 @@ path = "generated/litellm-internal.yaml" # required: relative path (no "..", not
 format = "litellm"                       # required: one of the 9 formats below
 class = "internal"                       # required: declared non-blocked data class
 # block = true                           # optional: rewrite only between generated markers
+# endpoint = "http://127.0.0.1:4000/v1/chat/completions" # optional, any format: where this
+#                                        # gateway listens; at most one per class; resolve prints it
+# key_file = "~/.config/llm-gateway/key" # optional: path of the key file, never the key
+#                                        # (requires endpoint); resolve prints it
 # Plus format-specific options below
 ```
 
@@ -198,6 +203,7 @@ const reg = LlmRegistry.fromFile("registry.toml", ".");
 // Or in memory: LlmRegistry.parse(tomlSource, { readFile })
 
 const res = reg.resolve("executor", "internal", { mode: "non-interactive" });
+// res.harness, res.endpoint, res.key_file are available when declared
 const pathClass = reg.classifyPaths(["src/app.ts", ".env"]);
 const msgClass = reg.classifyText("check the API token");
 const preamble = reg.context.renderPreamble(

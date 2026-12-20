@@ -4,6 +4,9 @@
 # targets. Providers name the environment variable that holds their key — the
 # value never lives here. Edit this file, then run: llm-registry regen
 
+# Fallback harness name when the head provider declares none (optional).
+default_harness = "generic-cli"
+
 # Ordered data classes, from least to most sensitive. The names and their
 # number are yours (for example ["c0", "c1", "c2", "c3"]); the order is what counts.
 # A gateway of class N
@@ -30,7 +33,7 @@ data_classes = ["public", "internal"] # never "private": this provider stores re
 
 [providers.subscription]
 kind = "cli"                          # reached through the harness subscription, never a gateway
-harness = "subscription-cli"          # optional: name of the tool that runs it, returned by resolve
+harness = "subscription-cli"          # optional: tool name or "api" (direct API call); any kind
 data_classes = ["public", "internal"]  # the subscription covers these classes for direct runs
 
 # Models: provider, provider-side id, capabilities, family.
@@ -85,6 +88,8 @@ fallbacks = true
 router = ["num_retries: 1"]
 exclude_providers = ["cloud"]
 header = ["Internal gateway: self-hosted models only, keys come from the environment."]
+endpoint = "http://127.0.0.1:4000/v1/chat/completions" # optional: where this gateway listens
+key_file = "~/.config/llm-gateway/key" # optional: path of the key file, never the key
 
 # The same class behind a lighter gateway.
 [[target]]
