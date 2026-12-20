@@ -176,7 +176,7 @@ test("resolve: the head link follows the class", () => {
 });
 
 test("resolve: no link for the class fails cleanly", () => {
-  const reg = parseRegistry(FIXTURE + '\n[roles.cloud-only]\nchain = ["cloud-big"]\n');
+  const reg = parseRegistry(`${FIXTURE}\n[roles.cloud-only]\nchain = ["cloud-big"]\n`);
   assert.throws(() => resolveRole(reg, "cloud-only", "internal"), /no link/);
   assert.throws(() => resolveRole(reg, "ghost", "public"), /unknown role/);
   assert.throws(() => resolveRole(reg, "executor", "ghost"), /unknown class/);
@@ -193,7 +193,7 @@ function writeAll(reg: Registry, outputs: Map<string, string>): void {
 
 test("check passes right after regen, fails when the registry changes without regen", () => {
   const reg = parseRegistry(
-    FIXTURE + '\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "private"\n',
+    `${FIXTURE}\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "private"\n`,
   );
   const outputs = new Map<string, string>();
   writeAll(reg, outputs);
@@ -218,7 +218,7 @@ test("check passes right after regen, fails when the registry changes without re
 
 test("check: missing target and broken markers are reported", () => {
   const reg = parseRegistry(
-    FIXTURE + '\n[[target]]\npath = "out/missing.yaml"\nformat = "litellm"\nclass = "private"\n',
+    `${FIXTURE}\n[[target]]\npath = "out/missing.yaml"\nformat = "litellm"\nclass = "private"\n`,
   );
   assert.ok(syncErrors(reg, () => null).every((e) => e.includes("missing")));
   const blocky = parseRegistry(
@@ -354,7 +354,7 @@ chain = ["sub-coder", "local-coder"]
   assert.throws(
     () =>
       LlmRegistry.parse(
-        regSrc + '\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "vault"\n',
+        `${regSrc}\n[[target]]\npath = "out/litellm.yaml"\nformat = "litellm"\nclass = "vault"\n`,
         { readFile: (p) => files.get(p) ?? null },
       ),
     /blocked class "vault"/,

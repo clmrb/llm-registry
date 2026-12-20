@@ -26,5 +26,5 @@ export function render(reg: Registry, spec: TargetSpec): string {
     model: res.model,
   };
   if (provider.api_key_env !== undefined) out.api_key_var = provider.api_key_env;
-  return JSON.stringify(out, null, 2) + "\n";
+  return `${JSON.stringify(out, null, 2)}\n`;
 }

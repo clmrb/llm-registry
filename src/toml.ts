@@ -181,7 +181,7 @@ export function parseToml(src: string): Table {
   for (const rawLine of src.split("\n")) {
     const line = stripComment(rawLine);
     if (buf) {
-      buf += " " + line.trim();
+      buf += ` ${line.trim()}`;
       if (bracketBalance(buf) <= 0) {
         flush();
       }

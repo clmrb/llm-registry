@@ -33,7 +33,7 @@ chain = ["cloud-big", "local-small"]
 `;
 
 function render(format: string, targetSrc: string): string {
-  const reg = parseRegistry(FIXTURE + "\n" + targetSrc);
+  const reg = parseRegistry(`${FIXTURE}\n${targetSrc}`);
   assert.equal(reg.targets.length, 1, "fixture must declare exactly one target");
   assert.equal(reg.targets[0].format, format);
   return renderTarget(reg, reg.targets[0]);
