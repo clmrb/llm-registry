@@ -823,6 +823,18 @@ test("provider harness wins over default_harness", () => {
   assert.equal(res.harness, "agent-cli");
 });
 
+test('a provider harness = "api" wins over default_harness', () => {
+  const reg = LlmRegistry.parse(
+    `default_harness = "dflt"\n${HARNESS_REG.replace(
+      'api_key_env = "API_KEY"',
+      'api_key_env = "API_KEY"\nharness = "api"',
+    )}`,
+  );
+  const res = reg.resolve("executor", "public", { skipProviders: new Set(["sub"]) });
+  assert.equal(res.head, "api-coder");
+  assert.equal(res.harness, "api");
+});
+
 test("resolve sets endpoint and key_file for class with target", () => {
   const reg = LlmRegistry.parse(
     ENDPOINT_REG.replace('api_key_env = "API_KEY"', 'api_key_env = "API_KEY"\nharness = "api"'),

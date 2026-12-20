@@ -20,7 +20,7 @@
 - A `[[target]]` may declare `endpoint` (http(s) URL where the generated gateway
   listens) and `key_file` (path of the file holding the gateway key, never the
   key itself; requires `endpoint`). At most one target per class may declare
-  `endpoint`; `check` fails otherwise.
+  `endpoint`; otherwise the registry fails to load, so every command fails, `check` included.
 
 ## LiteLLM model info refresh is off by default
 
