@@ -103,7 +103,10 @@ export interface TargetSpec {
   block: boolean;
   /** Format-specific options, validated by the format. */
   options: Record<string, unknown>;
-  /** HTTP(S) endpoint URL for gateway targets. */
+  /**
+   * Base URL of the OpenAI-compatible API the generated gateway serves (e.g. `http://host:4000/v1`);
+   * clients append the route (`/chat/completions`, `/responses`, …).
+   */
   endpoint?: string;
   /** Path to a key file (never the key itself). */
   keyFile?: string;
@@ -210,7 +213,7 @@ export interface ResolvedRole {
   harness_notes?: string;
   /** Harness of the head link's provider, else the registry `default_harness`, when present. */
   harness?: string;
-  /** Endpoint URL declared by the resolved class's target, when present. */
+  /** Base URL of the gateway API declared by the resolved class's target, when present. */
   endpoint?: string;
   /** Key file path declared by the resolved class's target, when present. */
   key_file?: string;

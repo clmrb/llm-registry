@@ -17,10 +17,12 @@
 - `differ_from` rejects two roles whose head models come from the same family, so a reviewer is not a clone of the executor.
 - A gateway of class N only includes models whose provider admits N.
 - No secret enters a generated file. Each format translates the variable name the way its tool expects (`os.environ/MY_KEY`, `env.MY_KEY`, `env_key = "MY_KEY"`).
-- A `[[target]]` may declare `endpoint` (http(s) URL where the generated gateway
-  listens) and `key_file` (path of the file holding the gateway key, never the
-  key itself; requires `endpoint`). At most one target per class may declare
-  `endpoint`; otherwise the registry fails to load, so every command fails, `check` included.
+- A `[[target]]` may declare `endpoint` (http(s) base URL of the OpenAI-compatible API the
+  generated gateway serves, like a provider `base_url`, e.g. `http://127.0.0.1:4000/v1`;
+  clients append the route: `/chat/completions`, `/responses`…) and `key_file` (path of the
+  file holding the gateway key, never the key itself; requires `endpoint`). At most one target
+  per class may declare `endpoint`; otherwise the registry fails to load, so every command
+  fails, `check` included.
 
 ## LiteLLM model info refresh is off by default
 

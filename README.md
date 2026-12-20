@@ -48,7 +48,8 @@ fails in CI when one is stale.
   (`api_key_env`), never the secret value.
 - **Harness & endpoint**: `default_harness` (top-level) is the fallback when a
   provider declares none; targets may declare `endpoint` and `key_file` so
-  `resolve` reports where the generated gateway listens and where its key lives.
+  `resolve` reports the base URL of the generated gateway's API (clients add the route,
+  `/chat/completions` or `/responses`) and where its key lives.
 
 ## Use it
 

@@ -94,8 +94,8 @@ path = "generated/litellm-internal.yaml" # required: relative path (no "..", not
 format = "litellm"                       # required: one of the 9 formats below
 class = "internal"                       # required: declared non-blocked data class
 # block = true                           # optional: rewrite only between generated markers
-# endpoint = "http://127.0.0.1:4000/v1/chat/completions" # optional, any format: where this
-#                                        # gateway listens; at most one per class; resolve prints it
+# endpoint = "http://127.0.0.1:4000/v1" # optional, any format: base URL
+#                                        # of the API this gateway serves (clients add the route); at most one per class; resolve prints it
 # key_file = "~/.config/llm-gateway/key" # optional: path of the key file, never the key
 #                                        # (requires endpoint); resolve prints it
 # Plus format-specific options below

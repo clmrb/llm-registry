@@ -88,7 +88,7 @@ fallbacks = true
 router = ["num_retries: 1"]
 exclude_providers = ["cloud"]
 header = ["Internal gateway: self-hosted models only, keys come from the environment."]
-endpoint = "http://127.0.0.1:4000/v1/chat/completions" # optional: where this gateway listens
+endpoint = "http://127.0.0.1:4000/v1" # optional: base URL this gateway serves
 key_file = "~/.config/llm-gateway/key" # optional: path of the key file, never the key
 
 # The same class behind a lighter gateway.

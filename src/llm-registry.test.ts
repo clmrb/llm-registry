@@ -739,7 +739,7 @@ path = "gw/public.json"
 format = "json"
 role = "executor"
 class = "public"
-endpoint = "http://127.0.0.1:4100/v1/chat/completions"
+endpoint = "http://127.0.0.1:4100/v1"
 key_file = "~/.config/gw-public/key"
 
 [[target]]
@@ -751,7 +751,7 @@ class = "private"
 
 test("target endpoint and key_file are parsed", () => {
   const reg = LlmRegistry.parse(ENDPOINT_REG);
-  assert.equal(reg.targets[0].endpoint, "http://127.0.0.1:4100/v1/chat/completions");
+  assert.equal(reg.targets[0].endpoint, "http://127.0.0.1:4100/v1");
   assert.equal(reg.targets[0].keyFile, "~/.config/gw-public/key");
   assert.equal(reg.targets[1].endpoint, undefined);
 });
@@ -760,10 +760,7 @@ test("target endpoint rejects non-http(s) URL", () => {
   assert.throws(
     () =>
       LlmRegistry.parse(
-        ENDPOINT_REG.replace(
-          'endpoint = "http://127.0.0.1:4100/v1/chat/completions"',
-          'endpoint = "ftp://x"',
-        ),
+        ENDPOINT_REG.replace('endpoint = "http://127.0.0.1:4100/v1"', 'endpoint = "ftp://x"'),
       ),
     /endpoint: http\(s\) URL expected/,
   );
@@ -781,10 +778,7 @@ test("target key_file rejects empty string", () => {
 
 test("target key_file requires endpoint", () => {
   assert.throws(
-    () =>
-      LlmRegistry.parse(
-        ENDPOINT_REG.replace('endpoint = "http://127.0.0.1:4100/v1/chat/completions"\n', ""),
-      ),
+    () => LlmRegistry.parse(ENDPOINT_REG.replace('endpoint = "http://127.0.0.1:4100/v1"\n', "")),
     /key_file: requires endpoint/,
   );
 });
@@ -800,7 +794,7 @@ path = "gw/dup.json"
 format = "json"
 role = "executor"
 class = "public"
-endpoint = "http://127.0.0.1:4200/v1/chat/completions"
+endpoint = "http://127.0.0.1:4200/v1"
 `,
       ),
     /endpoint: class "public" already has an endpoint \(target\[0\]\)/,
@@ -843,7 +837,7 @@ test("resolve sets endpoint and key_file for class with target", () => {
     skipProviders: new Set(["sub"]),
   });
   assert.equal(res.harness, "api");
-  assert.equal(res.endpoint, "http://127.0.0.1:4100/v1/chat/completions");
+  assert.equal(res.endpoint, "http://127.0.0.1:4100/v1");
   assert.equal(res.key_file, "~/.config/gw-public/key");
 });
 
@@ -863,7 +857,7 @@ test("changing the endpoint string changes resolve output", () => {
   const res = reg.resolve("executor", "public", {
     skipProviders: new Set(["sub"]),
   });
-  assert.equal(res.endpoint, "http://127.0.0.1:9999/v1/chat/completions");
+  assert.equal(res.endpoint, "http://127.0.0.1:9999/v1");
 });
 
 test("CLI resolve prints endpoint and key_file when present", () => {
@@ -888,7 +882,7 @@ test("CLI resolve prints endpoint and key_file when present", () => {
     const pub = run(["resolve", "executor", "--class", "public"]);
     assert.equal(pub.code, 0);
     assert.match(pub.out, /^harness=agent-cli$/m);
-    assert.match(pub.out, /^endpoint=http:\/\/127\.0\.0\.1:4100\/v1\/chat\/completions$/m);
+    assert.match(pub.out, /^endpoint=http:\/\/127\.0\.0\.1:4100\/v1$/m);
     assert.match(pub.out, /^key_file=~\/\.config\/gw-public\/key$/m);
 
     const priv = run(["resolve", "executor", "--class", "private"]);
