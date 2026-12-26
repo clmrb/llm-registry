@@ -4,13 +4,13 @@
 agent tool from it, with zero drift.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@clmrb/llm-registry"><img src="https://img.shields.io/npm/v/@clmrb/llm-registry?logo=npm&label=npm" alt="npm version"></a>
-  <a href="https://jsr.io/@clmrb/llm-registry"><img src="https://jsr.io/badges/@clmrb/llm-registry" alt="JSR version"></a>
-  <a href="https://jsr.io/@clmrb/llm-registry/score"><img src="https://jsr.io/badges/@clmrb/llm-registry/score" alt="JSR score"></a>
-  <a href="https://github.com/clmrb/llm-registry/releases/latest"><img src="https://img.shields.io/github/v/release/clmrb/llm-registry?logo=github&label=release" alt="GitHub release"></a>
-  <a href="https://github.com/clmrb/llm-registry/actions/workflows/ci.yml"><img src="https://github.com/clmrb/llm-registry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <img src="https://img.shields.io/node/v/@clmrb/llm-registry?logo=nodedotjs" alt="Node version">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/clmrb/llm-registry" alt="MIT license"></a>
+  <a href="https://www.npmjs.com/package/@e8g/llm-registry"><img src="https://img.shields.io/npm/v/@e8g/llm-registry?logo=npm&label=npm" alt="npm version"></a>
+  <a href="https://jsr.io/@e8g/llm-registry"><img src="https://jsr.io/badges/@e8g/llm-registry" alt="JSR version"></a>
+  <a href="https://jsr.io/@e8g/llm-registry/score"><img src="https://jsr.io/badges/@e8g/llm-registry/score" alt="JSR score"></a>
+  <a href="https://github.com/e8g-org/llm-registry/releases/latest"><img src="https://img.shields.io/github/v/release/e8g-org/llm-registry?logo=github&label=release" alt="GitHub release"></a>
+  <a href="https://github.com/e8g-org/llm-registry/actions/workflows/ci.yml"><img src="https://github.com/e8g-org/llm-registry/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <img src="https://img.shields.io/node/v/@e8g/llm-registry?logo=nodedotjs" alt="Node version">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/e8g-org/llm-registry" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -56,8 +56,8 @@ fails in CI when one is stale.
 Node.js 22 or later, zero dependencies (Deno and Bun work too):
 
 ```sh
-npx @clmrb/llm-registry check    # try it now, nothing installed
-pnpm add -D --save-exact @clmrb/llm-registry && pnpm exec llm-registry check
+npx @e8g/llm-registry check    # try it now, nothing installed
+pnpm add -D --save-exact @e8g/llm-registry && pnpm exec llm-registry check
 ```
 
 Other channels (`install.sh`, JSR, manual download, vendoring, provenance):
@@ -70,11 +70,11 @@ Mistral Vibe, opencode, Cursor…) so it can inspect your repository, author
 `registry.toml`, generate your gateway and harness configs and wire CI:
 
 ```text
-Read https://raw.githubusercontent.com/clmrb/llm-registry/main/llms.txt and set up @clmrb/llm-registry in this repository.
+Read https://raw.githubusercontent.com/e8g-org/llm-registry/main/llms.txt and set up @e8g/llm-registry in this repository.
 ```
 
 `llms.txt` is also bundled in the npm package at
-`node_modules/@clmrb/llm-registry/llms.txt` for offline agents.
+`node_modules/@e8g/llm-registry/llms.txt` for offline agents.
 
 ## The canonical file
 
@@ -139,7 +139,7 @@ Adding a format does not touch the core. Details, validation rules and limits:
 ## Programmatic API
 
 ```ts
-import { LlmRegistry } from "@clmrb/llm-registry";
+import { LlmRegistry } from "@e8g/llm-registry";
 
 const reg = LlmRegistry.fromFile("registry.toml", ".");
 // Or parse purely in memory: LlmRegistry.parse(tomlSource)
@@ -166,6 +166,6 @@ pnpm install && pnpm test && pnpm run typecheck && pnpm run lint
 Install: [docs/install.md](docs/install.md) · CI: [docs/ci.md](docs/ci.md) ·
 Formats: [docs/formats.md](docs/formats.md) · LLM setup:
 [llms.txt](llms.txt) · Releases: [changelog](docs/changelog.md) · Sibling
-project: [agent-perms](https://github.com/clmrb/agent-perms), the same idea for
+project: [agent-perms](https://github.com/e8g-org/agent-perms), the same idea for
 permissions. MIT license.
 

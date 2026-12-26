@@ -2,7 +2,7 @@
 # Installs llm-registry from the GitHub releases: one self-contained JavaScript
 # file run by the Node.js already on the machine (22 or later).
 #
-#   curl -fsSL https://raw.githubusercontent.com/clmrb/llm-registry/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/e8g-org/llm-registry/main/install.sh | sh
 #
 # Environment:
 #   LLM_REGISTRY_VERSION      release tag to install (default: the latest release), e.g. vX.Y.Z
@@ -11,7 +11,7 @@
 # The file is checked against the release SHA256SUMS before anything is installed.
 set -eu
 
-repo="clmrb/llm-registry"
+repo="e8g-org/llm-registry"
 version="${LLM_REGISTRY_VERSION:-latest}"
 install_dir="${LLM_REGISTRY_INSTALL_DIR:-$HOME/.local/bin}"
 
@@ -20,7 +20,7 @@ fail() {
   exit 1
 }
 
-command -v node > /dev/null 2>&1 || fail "needs Node.js 22 or later (or use npx @clmrb/llm-registry)"
+command -v node > /dev/null 2>&1 || fail "needs Node.js 22 or later (or use npx @e8g/llm-registry)"
 node_major="$(node -p 'process.versions.node.split(".")[0]')"
 [ "$node_major" -ge 22 ] || fail "needs Node.js 22 or later, found $(node --version)"
 asset="llm-registry.mjs"

@@ -140,7 +140,7 @@ jobs:
   # One self-contained JavaScript file (~17 KB, every module inlined, runs on the
   # user's Node 22+), attached to a GitHub release with a SHA256SUMS file and a
   # build provenance attestation: `gh attestation verify llm-registry.mjs --repo
-  # clmrb/llm-registry`. install.sh downloads it.
+  # e8g-org/llm-registry`. install.sh downloads it.
   bundle:
     runs-on: ubuntu-latest
     needs: publish

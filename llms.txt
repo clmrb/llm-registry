@@ -2,7 +2,7 @@
 
 > Declare your LLM providers, models, roles, data classification and project context once in `registry.toml`. Generate and verify gateway (`litellm`, `bifrost`) and agent-harness (`opencode`, `codex`, `aider`, `vibe`, `pi`, `env`, `json`) configs with zero drift. Zero runtime dependencies; Node.js 22+ (Deno and Bun also work).
 
-This file gives an LLM or coding agent everything it needs to install, configure and wire `@clmrb/llm-registry` into a repository accurately.
+This file gives an LLM or coding agent everything it needs to install, configure and wire `@e8g/llm-registry` into a repository accurately.
 
 ## Hard rules
 
@@ -15,7 +15,7 @@ This file gives an LLM or coding agent everything it needs to install, configure
 
 ## Setup playbook
 
-Follow these steps when asked to set up `@clmrb/llm-registry` in a repository:
+Follow these steps when asked to set up `@e8g/llm-registry` in a repository:
 
 1. **Inspect the repository first.**
    - Check the package manager (`pnpm-lock.yaml`, `package-lock.json`, `bun.lock*`, or no Node project).
@@ -28,13 +28,13 @@ Follow these steps when asked to set up `@clmrb/llm-registry` in a repository:
    - Which target files/formats should be generated (and whether existing manual files like `.vibe/config.toml` need `block = true`).
 3. **Install the CLI.**
    - In a JS/TS project (preferred, pinned for CI and teammates):
-     - pnpm: `pnpm add -D --save-exact @clmrb/llm-registry`
-     - npm: `npm install -D --save-exact @clmrb/llm-registry`
-     - bun: `bun add -d --exact @clmrb/llm-registry`
-   - Without a `package.json`: run on demand with `npx @clmrb/llm-registry <cmd>`, or install globally via `curl -fsSL https://raw.githubusercontent.com/clmrb/llm-registry/main/install.sh | sh` (checksum-verified single file in `~/.local/bin`), or via Deno (`deno run --allow-read --allow-write jsr:@clmrb/llm-registry <cmd>`).
-4. **Create `registry.toml`** (start from `node_modules/@clmrb/llm-registry/registry.example.toml` or the schema below), plus optional `classification.toml` and `context.toml` if needed.
+     - pnpm: `pnpm add -D --save-exact @e8g/llm-registry`
+     - npm: `npm install -D --save-exact @e8g/llm-registry`
+     - bun: `bun add -d --exact @e8g/llm-registry`
+   - Without a `package.json`: run on demand with `npx @e8g/llm-registry <cmd>`, or install globally via `curl -fsSL https://raw.githubusercontent.com/e8g-org/llm-registry/main/install.sh | sh` (checksum-verified single file in `~/.local/bin`), or via Deno (`deno run --allow-read --allow-write jsr:@e8g/llm-registry <cmd>`).
+4. **Create `registry.toml`** (start from `node_modules/@e8g/llm-registry/registry.example.toml` or the schema below), plus optional `classification.toml` and `context.toml` if needed.
 5. **Generate and verify targets.**
-   - Run `pnpm exec llm-registry regen` (or `npx @clmrb/llm-registry regen`).
+   - Run `pnpm exec llm-registry regen` (or `npx @e8g/llm-registry regen`).
    - Run `pnpm exec llm-registry check` and confirm exit code `0`.
    - Sanity-check role resolution with `pnpm exec llm-registry resolve <role> --class <class>`.
 6. **Wire drift detection into CI.**
@@ -197,7 +197,7 @@ Exit codes:
 ## Programmatic API
 
 ```ts
-import { LlmRegistry } from "@clmrb/llm-registry";
+import { LlmRegistry } from "@e8g/llm-registry";
 
 const reg = LlmRegistry.fromFile("registry.toml", ".");
 // Or in memory: LlmRegistry.parse(tomlSource, { readFile })
@@ -226,9 +226,9 @@ Add a check step to `.github/workflows/ci.yml`:
 
 ## Docs
 
-- README: https://raw.githubusercontent.com/clmrb/llm-registry/main/README.md
-- Example registry: https://raw.githubusercontent.com/clmrb/llm-registry/main/registry.example.toml
-- Formats & limits: https://raw.githubusercontent.com/clmrb/llm-registry/main/docs/formats.md
-- Install channels: https://raw.githubusercontent.com/clmrb/llm-registry/main/docs/install.md
-- CI recipe: https://raw.githubusercontent.com/clmrb/llm-registry/main/docs/ci.md
-- Changelog: https://raw.githubusercontent.com/clmrb/llm-registry/main/docs/changelog.md
+- README: https://raw.githubusercontent.com/e8g-org/llm-registry/main/README.md
+- Example registry: https://raw.githubusercontent.com/e8g-org/llm-registry/main/registry.example.toml
+- Formats & limits: https://raw.githubusercontent.com/e8g-org/llm-registry/main/docs/formats.md
+- Install channels: https://raw.githubusercontent.com/e8g-org/llm-registry/main/docs/install.md
+- CI recipe: https://raw.githubusercontent.com/e8g-org/llm-registry/main/docs/ci.md
+- Changelog: https://raw.githubusercontent.com/e8g-org/llm-registry/main/docs/changelog.md

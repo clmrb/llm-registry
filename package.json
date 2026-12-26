@@ -1,16 +1,16 @@
 {
-  "name": "@clmrb/llm-registry",
-  "version": "0.4.0",
+  "name": "@e8g/llm-registry",
+  "version": "0.5.0",
   "description": "Single registry of LLM providers, models and roles that generates and verifies gateway and agent-harness configs",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/clmrb/llm-registry.git"
+    "url": "git+https://github.com/e8g-org/llm-registry.git"
   },
-  "homepage": "https://github.com/clmrb/llm-registry#readme",
+  "homepage": "https://github.com/e8g-org/llm-registry#readme",
   "bugs": {
-    "url": "https://github.com/clmrb/llm-registry/issues"
+    "url": "https://github.com/e8g-org/llm-registry/issues"
   },
   "keywords": [
     "llm",
