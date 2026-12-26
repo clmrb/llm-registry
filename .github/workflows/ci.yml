@@ -42,7 +42,7 @@ jobs:
           cd "$RUNNER_TEMP/pack/consumer"
           echo '{"private":true}' > package.json
           npm install --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP"/pack/*.tgz
-          cp node_modules/@clmrb/llm-registry/registry.example.toml registry.toml
+          cp node_modules/@e8g/llm-registry/registry.example.toml registry.toml
           ./node_modules/.bin/llm-registry regen
           ./node_modules/.bin/llm-registry check
 

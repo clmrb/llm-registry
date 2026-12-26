@@ -1,6 +1,6 @@
 {
   "$schema": "https://jsr.io/schema/config-file.v1.json",
-  "name": "@clmrb/llm-registry",
+  "name": "@e8g/llm-registry",
   "version": "0.4.0",
   "license": "MIT",
   "exports": {

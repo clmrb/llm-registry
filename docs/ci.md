@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      # With @clmrb/llm-registry in devDependencies (vendored copy: node src/llm-registry.ts check).
+      # With @e8g/llm-registry in devDependencies (vendored copy: node src/llm-registry.ts check).
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm exec llm-registry --registry registry.toml check
 ```
